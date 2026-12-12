@@ -1,0 +1,30 @@
+<?php
+
+return [
+    // Days before a subscription ends that its renewal invoice is issued.
+    'renewal_notice_days' => (int) env('HUB_RENEWAL_NOTICE_DAYS', 7),
+
+    // Days a new subscription invoice stays payable.
+    'invoice_due_days' => (int) env('HUB_INVOICE_DUE_DAYS', 7),
+
+    'invoice_prefix' => env('HUB_INVOICE_PREFIX', 'SUB'),
+
+    // Shown on invoices and the billing page for bank transfers.
+    'billing' => [
+        'company' => env('HUB_BILLING_COMPANY', 'Anysio'),
+        'bank_name' => env('HUB_BILLING_BANK_NAME'),
+        'bank_account_name' => env('HUB_BILLING_BANK_ACCOUNT_NAME'),
+        'bank_account_no' => env('HUB_BILLING_BANK_ACCOUNT_NO'),
+    ],
+
+    // Account types a new customer picks per product; the key is sent to the product as account_role.
+    'product_roles' => [
+        'pms' => [
+            'agentAdmin' => 'Property agent or management company',
+            'ownerAdmin' => 'Property owner managing my own properties',
+        ],
+    ],
+
+    // Webhook requests older than this are refused by products (replay protection).
+    'webhook_tolerance_seconds' => 300,
+];

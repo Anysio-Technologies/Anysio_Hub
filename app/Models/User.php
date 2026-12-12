@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
+
+/**
+ * One Anysio account per person. Products keep their own records and link to this id.
+ */
+class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable
+{
+    use HasApiTokens, HasFactory, HasUlids, Notifiable;
+
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_INACTIVE = 'inactive';
+
+    protected $fillable = ['name', 'email', 'password', 'status'];
+
+    protected $hidden = ['password', 'remember_token'];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'passkey_prompted_at' => 'datetime',
+            'password' => 'hashed',
+            'is_platform_admin' => 'boolean',
+        ];
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === self::STATUS_ACTIVE;
+    }
+
+    public function hasPassword(): bool
+    {
+        return filled($this->password);
+    }
+
+    public function passkeys(): HasMany
+    {
+        return $this->hasMany(PasskeyCredential::class);
+    }
+
+    public function organisations(): BelongsToMany
+    {
+        return $this->belongsToMany(Organisation::class)
+            ->using(OrganisationMember::class)
+            ->withPivot(['id', 'role'])
+            ->withTimestamps();
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    public function subscriptionInvoices(): HasMany
+    {
+        return $this->hasMany(SubscriptionInvoice::class);
+    }
+
+    public function consents(): HasMany
+    {
+        return $this->hasMany(LegalConsent::class);
+    }
+
+    /** The organisation this person owns, used as the billing company. */
+    public function ownedOrganisation(): ?Organisation
+    {
+        return $this->organisations()->wherePivot('role', OrganisationMember::ROLE_OWNER)->oldest('organisation_user.created_at')->first();
+    }
+}

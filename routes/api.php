@@ -1,0 +1,19 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AccountController;
+use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Middleware\AuthenticateProduct;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
+    // Token from a person signing in to a product.
+    Route::get('me', MeController::class)->middleware('auth:api')->name('api.me');
+
+    // Token a product gets for itself (client credentials).
+    Route::middleware(AuthenticateProduct::using('accounts'))->group(function () {
+        Route::post('accounts/invite', [AccountController::class, 'invite'])->name('api.accounts.invite');
+        Route::get('accounts/{user}', [AccountController::class, 'show'])->name('api.accounts.show');
+        Route::get('accounts/{user}/subscription', [AccountController::class, 'subscription'])->name('api.accounts.subscription');
+        Route::get('organisations/{organisation}', [AccountController::class, 'organisation'])->name('api.organisations.show');
+    });
+});

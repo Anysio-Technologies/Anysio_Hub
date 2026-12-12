@@ -23,6 +23,8 @@ class SubscriptionService
     public function subscribe(User $user, Plan $plan, ?string $accountRole = null, ?Organisation $organisation = null): Subscription
     {
         return DB::transaction(function () use ($user, $plan, $accountRole, $organisation) {
+            $user->grantProduct($plan->product_id);
+
             $subscription = Subscription::where('product_id', $plan->product_id)
                 ->where('user_id', $user->id)->lockForUpdate()->first()
                 ?? new Subscription(['product_id' => $plan->product_id, 'user_id' => $user->id]);

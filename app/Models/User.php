@@ -74,6 +74,31 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable
         return $this->hasMany(LegalConsent::class);
     }
 
+    /** Products this account may open (platform admins may open all of them, see launchableProducts). */
+    public function products(): BelongsToMany
+    {
+        return $this->belongsToMany(Product::class)->withTimestamps();
+    }
+
+    /** Give this account access to a product. Safe to call again. */
+    public function grantProduct(Product|string $product): void
+    {
+        $this->products()->syncWithoutDetaching([$product instanceof Product ? $product->getKey() : $product]);
+    }
+
+    /**
+     * The products this person can open from the hub: every live product for a platform admin,
+     * otherwise only the products they were given.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, Product>
+     */
+    public function launchableProducts(): \Illuminate\Database\Eloquent\Collection
+    {
+        return $this->is_platform_admin
+            ? Product::launchable()->get()
+            : $this->products()->launchable()->get();
+    }
+
     /** The organisation this person owns, used as the billing company. */
     public function ownedOrganisation(): ?Organisation
     {

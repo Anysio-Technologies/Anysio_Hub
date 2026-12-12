@@ -57,6 +57,7 @@ class ImportPmsTest extends TestCase
         $this->assertSame('agent@mail.test', $agent->email);
         $this->assertTrue(Hash::check('secret123', $agent->password), 'people keep their password');
         $this->assertSame('inactive', User::find('01STAFF')->status);
+        $this->assertSame(3, DB::table('product_user')->count(), 'everyone copied from PMS may open PMS');
         $this->assertSame('Lee Realty', $agent->ownedOrganisation()->name);
         $this->assertSame(1, $agent->consents()->count());
 

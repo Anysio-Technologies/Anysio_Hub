@@ -30,6 +30,8 @@ class InvitationService
             return [$user, true];
         });
 
+        $user->grantProduct($product);
+
         if ($notify && $user->isActive()) {
             if ($user->hasPassword()) {
                 $user->notify(new ProductAccessGranted($product));

@@ -16,15 +16,24 @@ class HomeController extends Controller
         return view('welcome', ['products' => Product::visible()->get()]);
     }
 
-    /** "My products": what this account can open, and what else is available. */
-    public function dashboard(Request $request): View
+    /**
+     * After signing in. A platform admin chooses which Anysio product to open. Everyone else goes
+     * straight to their product, or chooses between their own products if they use more than one.
+     */
+    public function dashboard(Request $request): View|RedirectResponse
     {
-        $subscriptions = $request->user()->subscriptions()->with(['plan', 'product'])->get()->keyBy('product_id');
+        $user = $request->user();
+        $products = $user->launchableProducts();
+
+        if (! $user->is_platform_admin && $products->count() === 1) {
+            return redirect()->away($products->first()->launchUrl());
+        }
 
         return view('dashboard', [
-            'products' => Product::visible()->get(),
-            'subscriptions' => $subscriptions,
-            'openInvoices' => $request->user()->subscriptionInvoices()->open()->count(),
+            'products' => $user->is_platform_admin ? Product::orderBy('sort_order')->orderBy('name')->get() : $products,
+            'isAdmin' => $user->is_platform_admin,
+            'subscriptions' => $user->subscriptions()->with('plan')->get()->keyBy('product_id'),
+            'openInvoices' => $user->subscriptionInvoices()->open()->count(),
         ]);
     }
 

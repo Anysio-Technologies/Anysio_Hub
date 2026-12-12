@@ -1,6 +1,6 @@
 @php
     $links = [
-        ['route' => 'dashboard', 'match' => 'dashboard', 'label' => 'My products'],
+        ['route' => 'dashboard', 'match' => 'dashboard', 'label' => 'Products'],
         ['route' => 'billing.index', 'match' => 'billing.*', 'label' => 'Billing'],
         ['route' => 'organisation.edit', 'match' => 'organisation.*', 'label' => 'Company'],
         ['route' => 'account.edit', 'match' => 'account.*', 'label' => 'Account'],

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
@@ -29,6 +30,18 @@ class Product extends Model
     public function scopeVisible(Builder $query): Builder
     {
         return $query->where('status', '!=', self::STATUS_HIDDEN)->orderBy('sort_order')->orderBy('name');
+    }
+
+    /** Live products that have an address to sign in to. */
+    public function scopeLaunchable(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_LIVE)->whereNotNull('url')->orderBy('sort_order')->orderBy('name');
+    }
+
+    /** Accounts that may open this product. */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->withTimestamps();
     }
 
     public function plans(): HasMany

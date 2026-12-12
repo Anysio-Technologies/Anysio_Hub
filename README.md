@@ -9,6 +9,11 @@ The home of all Anysio products. The hub owns:
 - **Single sign-on** for products (OAuth2 authorization code + PKCE, Laravel Passport) and a small
   server-to-server API (`/api/v1`, client credentials, scope `accounts`).
 
+After signing in, a platform admin (for example admin@anysio.com) sees every Anysio product and
+chooses which one to open. Everyone else goes straight to their own product (`product_user` lists
+who may open what), or picks between their own products if they use more than one. Each product
+still decides who may use it: Anysio PMS only lets in people who have a PMS account.
+
 Products keep their own data. They receive account changes through signed webhooks
 (`X-Anysio-Signature: t=<unix time>,v1=<hmac_sha256(secret, "t.body")>`).
 

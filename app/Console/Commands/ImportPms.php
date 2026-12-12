@@ -63,8 +63,9 @@ class ImportPms extends Command
             return self::SUCCESS;
         }
 
-        DB::transaction(function () use ($users, $userMap, $documents, $companies, $plans, $subscriptions, $invoices) {
+        DB::transaction(function () use ($productId, $users, $userMap, $documents, $companies, $plans, $subscriptions, $invoices) {
             $this->writeUsers($users, $userMap);
+            $this->grantPmsAccess($productId, $userMap);
             $this->upsert('legal_documents', $documents['rows']);
             $this->upsert('legal_consents', $documents['consents'], ['user_id', 'legal_document_id']);
             $this->upsert('organisations', $companies['rows']);
@@ -102,6 +103,17 @@ class ImportPms extends Command
      *
      * @return array{0: array<string, string>, 1: int}
      */
+    /** Everyone copied from PMS may open PMS from the hub. */
+    private function grantPmsAccess(string $productId, array $userMap): void
+    {
+        $now = now();
+        $rows = collect(array_unique(array_values($userMap)))
+            ->map(fn (string $userId) => ['product_id' => $productId, 'user_id' => $userId, 'created_at' => $now, 'updated_at' => $now]);
+        foreach ($rows->chunk(500) as $chunk) {
+            DB::table('product_user')->insertOrIgnore($chunk->values()->all());
+        }
+    }
+
     private function mapUsers(Collection $users): array
     {
         $existing = DB::table('users')->whereIn(DB::raw('lower(email)'), $users->map(fn ($u) => mb_strtolower($u->email))->all())

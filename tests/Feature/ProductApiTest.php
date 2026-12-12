@@ -50,6 +50,7 @@ class ProductApiTest extends TestCase
 
         $user = User::findOrFail($response->json('user.id'));
         $this->assertSame('tenant@example.com', $user->email);
+        $this->assertTrue($user->products()->whereKey($this->product->id)->exists(), 'The invited person may open the product.');
         Notification::assertSentTo($user, SetPasswordInvitation::class);
     }
 

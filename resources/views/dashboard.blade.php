@@ -1,5 +1,6 @@
 <x-app-layout>
-    <x-ui.page-header title="My products" subtitle="Open a product you use, or see what else Anysio offers." />
+    <x-ui.page-header :title="$isAdmin ? 'Anysio products' : 'My products'"
+        subtitle="Choose which product to open." />
 
     @if ($openInvoices > 0)
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
@@ -17,7 +18,7 @@
                     @if ($subscription)
                         <x-ui.badge :status="$subscription->grantsAccess() ? 'active' : $subscription->status" />
                     @elseif (! $product->isLive())
-                        <x-ui.badge status="coming_soon" />
+                        <x-ui.badge :status="$product->status" />
                     @endif
                 </div>
                 <p class="mt-2 flex-1 text-sm text-gray-600">{{ $product->tagline ?? $product->description }}</p>
@@ -32,13 +33,15 @@
                 <div class="mt-6">
                     @if ($product->isLive() && $product->launchUrl())
                         <a href="{{ $product->launchUrl() }}" class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white hover:bg-indigo-700">Open {{ $product->name }}</a>
-                    @elseif (! $product->isLive())
-                        <span class="text-sm text-gray-400">Coming soon</span>
+                    @elseif ($product->isLive())
+                        <span class="text-sm text-gray-400">No address set yet. Add it in Admin, Products.</span>
+                    @else
+                        <span class="text-sm text-gray-400">{{ $product->status === 'hidden' ? 'Hidden from customers' : 'Coming soon' }}</span>
                     @endif
                 </div>
             </article>
         @empty
-            <p class="text-sm text-gray-500">No products yet.</p>
+            <p class="text-sm text-gray-500">Your account has no products yet. Ask the company that invited you to send the invitation again, or register for a product.</p>
         @endforelse
     </div>
 </x-app-layout>

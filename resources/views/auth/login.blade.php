@@ -2,8 +2,7 @@
     <div x-data="passkeyLogin(@js(['optionsUrl' => route('passkeys.authentication.options'), 'loginUrl' => route('passkeys.authenticate')]))"
         @pagehide.window="cancelConditional()" @pageshow.window="if ($event.persisted) reset()"
         @submit.capture="if (passkeyBusy) { $event.preventDefault(); $event.stopImmediatePropagation(); } else { cancelConditional(); }">
-    <h1 class="mb-1 text-2xl font-bold text-slate-900">Sign in</h1>
-    <p class="mb-6 text-sm text-gray-500">One Anysio account for every Anysio product.</p>
+    <h1 class="mb-6 text-2xl font-bold text-slate-900">Sign in</h1>
     <x-form.form method="POST" action="{{ route('login') }}" data-no-app-loading @pageshow.window="loading = false">
         <!-- Email Address -->
         <div>

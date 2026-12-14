@@ -11,7 +11,8 @@ Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
 
     // Token a product gets for itself (client credentials).
     Route::middleware(AuthenticateProduct::using('accounts'))->group(function () {
-        Route::post('accounts/invite', [AccountController::class, 'invite'])->name('api.accounts.invite');
+        Route::post('accounts/register', [AccountController::class, 'register'])->middleware('throttle:20,1')->name('api.accounts.register');
+        Route::post('accounts/invite',[AccountController::class, 'invite'])->name('api.accounts.invite');
         Route::get('accounts/{user}', [AccountController::class, 'show'])->name('api.accounts.show');
         Route::get('accounts/{user}/subscription', [AccountController::class, 'subscription'])->name('api.accounts.subscription');
         Route::get('organisations/{organisation}', [AccountController::class, 'organisation'])->name('api.organisations.show');

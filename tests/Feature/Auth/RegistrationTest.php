@@ -18,6 +18,13 @@ class RegistrationTest extends TestCase
         $this->get('/register')->assertOk()->assertSee('Create your Anysio account');
     }
 
+    public function test_plan_code_from_the_link_reaches_the_form_script(): void
+    {
+        $this->get('/register?plan=AGENT10')->assertOk()
+            ->assertSee("planCode: 'AGENT10'", false)
+            ->assertDontSee('@js(', false);
+    }
+
     public function test_new_users_can_register(): void
     {
         $response = $this->post('/register', [
@@ -74,6 +81,35 @@ class RegistrationTest extends TestCase
         ])->assertSessionHasErrors('account_role');
 
         $this->assertDatabaseMissing('users', ['email' => 'agent@example.com']);
+    }
+
+    public function test_product_registration_page_is_shown_for_live_products_only(): void
+    {
+        Product::create(['key' => 'pms', 'name' => 'Anysio PMS', 'status' => 'live']);
+        Product::create(['key' => 'social', 'name' => 'Anysio Social', 'status' => 'coming_soon']);
+
+        $this->get('/register/pms')->assertOk()->assertSee('Create your Anysio PMS account')->assertSee('agentAdmin');
+        $this->get('/register/social')->assertNotFound();
+    }
+
+    public function test_product_registration_needs_a_plan_of_that_product(): void
+    {
+        $pms = Product::create(['key' => 'pms', 'name' => 'Anysio PMS', 'status' => 'live']);
+        $other = Product::create(['key' => 'social', 'name' => 'Anysio Social', 'status' => 'live']);
+        Plan::create(['product_id' => $other->id, 'ref_code' => 'SOCIAL1', 'name' => 'Social', 'price' => 0, 'status' => 'active']);
+        Plan::create(['product_id' => $pms->id, 'ref_code' => 'AGENT10', 'name' => 'Agent', 'price' => 0, 'status' => 'active']);
+        $form = [
+            'name' => 'Agent Lee', 'email' => 'agent@example.com', 'product' => 'pms',
+            'password' => 'password123', 'password_confirmation' => 'password123', 'account_role' => 'agentAdmin', 'terms' => '1',
+        ];
+
+        $this->post('/register', $form)->assertSessionHasErrors('plan_code');
+        $this->post('/register', $form + ['plan_code' => 'SOCIAL1'])->assertSessionHasErrors('plan_code');
+        $this->assertGuest();
+
+        $this->post('/register', $form + ['plan_code' => 'AGENT10'])->assertRedirect(route('dashboard', absolute: false));
+        $user = User::where('email', 'agent@example.com')->firstOrFail();
+        $this->assertTrue($user->products()->whereKey($pms->id)->exists());
     }
 
     public function test_invited_email_is_told_to_set_a_password_instead(): void

@@ -45,4 +45,11 @@ return [
 
     'connection' => env('PASSPORT_CONNECTION'),
 
+    /*
+    | Refuse key files readable by others. Docker on Windows shows every mounted file as 777, so
+    | compose.yaml turns this off for local development. Keep it on in production.
+    */
+
+    'validate_key_permissions' => (bool) env('PASSPORT_VALIDATE_KEY_PERMISSIONS', true),
+
 ];

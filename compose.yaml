@@ -1,0 +1,99 @@
+# Anysio hub on Docker (replaces XAMPP). Only for your own computer.
+#
+#   docker network create anysio-dev     (once per computer, shared with Anysio PMS)
+#   start Anysio PMS first (its "edge" container answers https://anysio-hub.local on port 443)
+#   docker compose up -d --build
+#   open https://anysio-hub.local        (needs "127.0.0.1 anysio-hub.local" in the Windows hosts file)
+#
+# Direct address without the PMS front door: https://anysio-hub.local:${HUB_HTTPS_PORT} (default 8443).
+# Versions match the live server; change PHP_VERSION in .env, then `docker compose up -d --build`.
+# The database is MariaDB 10.11 like the live server, in volume hub-db (the old MySQL 8.4 volume hub-mysql is left untouched).
+
+x-hub-app: &hub-app
+  build:
+    context: .
+    dockerfile: docker/app/Dockerfile
+    args:
+      PHP_VERSION: ${PHP_VERSION:-8.4}
+  image: anysio-hub/app:php${PHP_VERSION:-8.4}
+  volumes:
+    - .:/var/www/html
+    # vendor/ lives in a Linux volume: reading ~500 library files from the Windows folder made every page take 5-10 s.
+    # After changing composer.json run: docker compose exec app composer install
+    - hub-vendor:/var/www/html/vendor
+    - ./docker/certs:/etc/ssl/anysio:ro
+  environment:
+    # These override .env inside the containers only.
+    DB_HOST: mysql
+    DB_PORT: 3306
+    # PMS database (Anysio PMS Docker stack, published on this computer) for `php artisan hub:import-pms`.
+    PMS_DB_HOST: host.docker.internal
+    # Every email goes to Mailpit in the PMS stack (http://localhost:8025).
+    MAIL_MAILER: smtp
+    MAIL_SCHEME: "null"
+    MAIL_HOST: mailpit
+    MAIL_PORT: 1025
+    MAIL_USERNAME: "null"
+    MAIL_PASSWORD: "null"
+    # Mounted Windows files always look like 777 to Linux.
+    PASSPORT_VALIDATE_KEY_PERMISSIONS: "false"
+  extra_hosts:
+    - host.docker.internal:host-gateway
+  networks:
+    # anysio-dev: reaches https://anysio-pms.local (webhooks) and Mailpit through the PMS stack.
+    - default
+    - anysio-dev
+  depends_on:
+    mysql:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *hub-app
+    ports:
+      - "127.0.0.1:${HUB_HTTPS_PORT:-8443}:443"
+    networks:
+      default:
+      anysio-dev:
+        aliases: [hub-app]
+
+  # Sends product webhooks (README: "Background work").
+  queue:
+    <<: *hub-app
+    command: php artisan queue:work --tries=6 --sleep=3
+
+  # Runs subscriptions:renew and other scheduled tasks.
+  scheduler:
+    <<: *hub-app
+    command: php artisan schedule:work
+
+  mysql:
+    image: ${HUB_DB_IMAGE:-mariadb:10.11}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --max-allowed-packet=256M
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: anysio_hub
+      TZ: Asia/Kuala_Lumpur
+    ports:
+      - "127.0.0.1:${HUB_DB_FORWARD_PORT:-3307}:3306"
+    volumes:
+      - hub-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 --silent || mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+networks:
+  anysio-dev:
+    external: true
+
+volumes:
+  hub-db:
+  hub-vendor:

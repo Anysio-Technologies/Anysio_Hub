@@ -23,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Passport::$validateKeyPermissions = (bool) config('passport.validate_key_permissions', true);
         Passport::useClientModel(OAuthClient::class);
         Passport::tokensCan(['accounts' => 'Invite and read Anysio accounts for this product']);
         Passport::tokensExpireIn(now()->addHour());

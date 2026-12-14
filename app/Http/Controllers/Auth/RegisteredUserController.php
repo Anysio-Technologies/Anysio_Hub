@@ -19,14 +19,19 @@ use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
-    public function create(Request $request): View
+    /** Sign-up starts by choosing a product, because each product has its own form. */
+    public function create(Request $request): View|RedirectResponse
     {
-        return view('auth.register', [
-            'product' => null,
-            'planCode' => $request->query('plan'),
-            'productRoles' => config('hub.product_roles'),
-            'legalDocuments' => LegalDocument::current(),
-        ]);
+        // A link with a plan code already says which product it is for.
+        $planCode = $request->query('plan');
+        if (is_string($planCode) && $planCode !== '') {
+            $product = Plan::active()->with('product')->where('ref_code', $planCode)->first()?->product;
+            if ($product?->isLive()) {
+                return redirect()->route('register.product', ['product' => $product->key, 'plan' => $planCode]);
+            }
+        }
+
+        return view('auth.choose-product', ['products' => Product::visible()->get()]);
     }
 
     /**
@@ -47,7 +52,7 @@ class RegisteredUserController extends Controller
         return view('auth.register', [
             'product' => $product,
             'planCode' => $request->query('plan'),
-            'productRoles' => array_filter([$product->key => config('hub.product_roles.'.$product->key)]),
+            'roles' => config('hub.product_roles.'.$product->key, []),
             'legalDocuments' => LegalDocument::current(),
         ]);
     }

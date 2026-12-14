@@ -25,6 +25,15 @@ return [
         ],
     ],
 
+    // What each product's own sign-up form asks for, shown where people choose a product. Optional.
+    'sign_up_asks' => [
+        'pms' => [
+            'Whether you are an owner, tenant or agent',
+            'Your plan code, or your IC number',
+            'Your name, email and a password',
+        ],
+    ],
+
     // Webhook requests older than this are refused by products (replay protection).
     'webhook_tolerance_seconds' => 300,
 ];

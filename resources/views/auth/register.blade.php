@@ -1,19 +1,10 @@
 <x-guest-layout>
-    @if ($product)
-        <p class="text-xs font-semibold uppercase tracking-widest text-indigo-600">{{ $product->name }}</p>
-        <h1 class="mb-1 mt-1 text-2xl font-bold text-slate-900">Create your {{ $product->name }} account</h1>
-        <p class="mb-6 text-sm text-gray-500">This is an Anysio account. Later you can use the same account for every other Anysio product.</p>
-    @else
-        <h1 class="mb-1 text-2xl font-bold text-slate-900">Create your Anysio account</h1>
-        <p class="mb-6 text-sm text-gray-500">Use one account for Anysio PMS and every other Anysio product.</p>
-    @endif
+    <p class="text-xs font-semibold uppercase tracking-widest text-indigo-600">{{ $product->name }}</p>
+    <h1 class="mb-1 mt-1 text-2xl font-bold text-slate-900">Create your {{ $product->name }} account</h1>
+    <p class="mb-6 text-sm text-gray-500">This is an Anysio account. Later you can use the same account for every other Anysio product.</p>
 
-    <x-form.form method="POST" action="{{ route('register') }}" :focus-errors="true">
-        {{-- Keep x-data on this div: x-form.form has its own x-data, and @js is not compiled in component attributes. --}}
-        <div x-data="{ planCode: @js(old('plan_code', $planCode) ?? '') }" class="space-y-4">
-        @if ($product)
-            <input type="hidden" name="product" value="{{ $product->key }}">
-        @endif
+    <x-form.form method="POST" action="{{ route('register') }}" :focus-errors="true" class="space-y-4">
+        <input type="hidden" name="product" value="{{ $product->key }}">
         <div>
             <x-form.input-label for="name" value="Your name" :required="true" />
             <x-form.text-input id="name" class="mt-1" type="text" name="name" :value="old('name')" required autocomplete="name" />
@@ -33,18 +24,13 @@
         </div>
 
         <div>
-            @if ($product)
-                <x-form.input-label for="plan_code" value="Plan code" :required="true" info="The reference code Anysio gave you for your {{ $product->name }} plan." />
-                <x-form.text-input id="plan_code" class="mt-1" type="text" name="plan_code" x-model="planCode" required autocomplete="off" />
-            @else
-                <x-form.input-label for="plan_code" value="Plan code" info="The reference code Anysio gave you for your plan. Leave it empty to choose a plan later." />
-                <x-form.text-input id="plan_code" class="mt-1" type="text" name="plan_code" x-model="planCode" autocomplete="off" />
-            @endif
+            <x-form.input-label for="plan_code" value="Plan code" :required="true" info="The reference code Anysio gave you for your {{ $product->name }} plan." />
+            <x-form.text-input id="plan_code" class="mt-1" type="text" name="plan_code" :value="old('plan_code', $planCode)" required autocomplete="off" />
             <x-form.input-error :messages="$errors->get('plan_code')" class="mt-2" />
         </div>
 
-        @foreach ($productRoles as $productKey => $roles)
-            <fieldset @unless ($product) x-show="planCode" x-cloak @endunless>
+        @if ($roles)
+            <fieldset>
                 <legend class="block text-sm font-medium uppercase text-gray-700">Account type <span class="text-red-500">*</span></legend>
                 <div class="mt-2 space-y-2">
                     @foreach ($roles as $value => $label)
@@ -57,7 +43,7 @@
                 </div>
                 <x-form.input-error :messages="$errors->get('account_role')" class="mt-2" />
             </fieldset>
-        @endforeach
+        @endif
 
         <div>
             <x-form.input-label for="password" value="Password" :required="true" />
@@ -90,7 +76,6 @@
         <div class="flex items-center justify-between gap-3 pt-2">
             <a class="underline text-sm text-gray-600 hover:text-gray-900" href="{{ route('login') }}">Already have an account?</a>
             <x-form.primary-button loading="loading">Create account</x-form.primary-button>
-        </div>
         </div>
     </x-form.form>
 </x-guest-layout>

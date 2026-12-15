@@ -23,7 +23,9 @@ final class ReceiptValues
     {
         $months = ['jan' => 1, 'feb' => 2, 'mar' => 3, 'mac' => 3, 'apr' => 4, 'may' => 5, 'mei' => 5, 'jun' => 6,
             'jul' => 7, 'aug' => 8, 'ogo' => 8, 'sep' => 9, 'oct' => 10, 'okt' => 10, 'nov' => 11, 'dec' => 12, 'dis' => 12];
-        $text = preg_replace('/[年月]/u', '-', (string) $text);
+        // A time may come before the date ("8:20PM Friday, 27 Nov 2026"): drop it first.
+        $text = preg_replace('/\d{1,2}:\d{2}(:\d{2})?\s*([ap]\.?m\.?)?/i', ' ', (string) $text);
+        $text = preg_replace('/[年月]/u', '-', $text);
         preg_match_all('/\d+|[A-Za-z]+/', $text, $m);
         $numbers = array_values(array_filter($m[0], 'ctype_digit'));
         $words = array_values(array_filter($m[0], fn ($part) => isset($months[strtolower(substr($part, 0, 3))])));
@@ -58,11 +60,12 @@ final class ReceiptValues
         if ($status === '' || str_contains($status, '[?]')) {
             return null;
         }
-        if (preg_match('/unsuccess|fail|reject|cancel|declin|pending|process|proses|tidak|gagal|batal|失败|处理中|取消/u', $status)) {
+        if (preg_match('/unsuccess|fail|reject|cancel|declin|pending|process|proses|tidak|gagal|batal|\\bnot\\b|失败|处理中|取消/u', $status)) {
             return false;
         }
 
-        return preg_match('/success|complete|approved|done|berjaya|selesai|成功|完成/u', $status) ? true : null;
+        // U000 is DuitNow's code for an accepted transfer; other codes are left for a person.
+        return preg_match('/success|complete|approved|done|\\bsent\\b|\\bpaid\\b|transferred|berjaya|selesai|dihantar|成功|完成|已转账|已付款|\\bu000\\b/u', $status) ? true : null;
     }
 
     /** A reference without spaces or dashes, upper case, so the same one written two ways compares equal. */

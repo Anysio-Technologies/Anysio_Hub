@@ -1,6 +1,6 @@
 @php use App\Support\Money; @endphp
 <x-app-layout>
-    <x-ui.page-header title="Payments" subtitle="Check bank transfers customers reported, then approve or reject them. Smart Receipt reads each receipt and checks it for you; you still decide." />
+    <x-ui.page-header title="Payments" subtitle="Check bank transfers customers reported, then approve or reject them. {{ $showChecks ? 'Smart Receipt reads each receipt and checks it for you; you still decide.' : '' }}" />
 
     <div class="mb-4 flex flex-wrap gap-2">
         @foreach (['pending' => 'Waiting for review', 'approved' => 'Approved', 'rejected' => 'Rejected', 'all' => 'All'] as $value => $label)
@@ -11,7 +11,7 @@
         @endforeach
     </div>
 
-    <x-ui.table :headers="['Submitted', 'Account', 'Invoice', 'Amount', 'Reference', 'Smart Receipt check', 'Status', '']">
+    <x-ui.table :headers="$showChecks ? ['Submitted', 'Account', 'Invoice', 'Amount', 'Reference', 'Smart Receipt check', 'Status', ''] : ['Submitted', 'Account', 'Invoice', 'Amount', 'Reference', 'Status', '']">
         @forelse ($payments as $payment)
             <tr class="align-top hover:!bg-indigo-50">
                 <td class="px-4 py-3 text-gray-700">{{ $payment->created_at->format('d/m/Y') }}</td>
@@ -21,6 +21,7 @@
                 <td class="px-4 py-3 text-gray-700">{{ Money::format($payment->amount) }}</td>
                 <td class="px-4 py-3 text-gray-700">{{ $payment->reference ?? '-' }}
                     @if ($payment->proof_path)<a href="{{ route('admin.payments.proof', $payment) }}" target="_blank" rel="noopener" class="block text-xs font-semibold text-indigo-600 hover:text-indigo-900">View receipt</a>@endif</td>
+                @if ($showChecks)
                 <td class="px-4 py-3 text-xs">
                     @php $list = $checks[$payment->id] ?? null; $printed = $payment->receipt_reading['printed'] ?? null; @endphp
                     @if ($list === null)
@@ -51,6 +52,7 @@
                         @endif
                     @endif
                 </td>
+                @endif
                 <td class="px-4 py-3"><x-ui.badge :status="$payment->status" />
                     @if ($payment->reviewer)<p class="mt-1 text-xs text-gray-500">by {{ $payment->reviewer->name }}</p>@endif</td>
                 <td class="px-4 py-3">
@@ -70,7 +72,7 @@
                 </td>
             </tr>
         @empty
-            <x-ui.empty-row colspan="8" message="Nothing here." />
+            <x-ui.empty-row :colspan="$showChecks ? 8 : 7" message="Nothing here." />
         @endforelse
     </x-ui.table>
     <div class="mt-4">{{ $payments->links() }}</div>

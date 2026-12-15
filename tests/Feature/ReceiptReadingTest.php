@@ -124,6 +124,16 @@ class ReceiptReadingTest extends TestCase
         $this->assertNull($invoice->payments()->sole()->receipt_reading);
     }
 
+    public function test_without_smart_receipt_the_admin_sees_no_check_column(): void
+    {
+        $this->reader(on: false);
+        [$user, $invoice] = $this->invoice();
+        $this->actingAs($user)->post(route('billing.invoices.pay', $invoice), ['reference' => 'X1', 'proof' => $this->receipt()]);
+
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.payments.index'))
+            ->assertOk()->assertSee('X1')->assertDontSee('Smart Receipt');
+    }
+
     public function test_people_cannot_read_receipts_for_someone_elses_invoice(): void
     {
         $this->reader();

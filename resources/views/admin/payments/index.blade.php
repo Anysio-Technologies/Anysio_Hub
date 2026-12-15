@@ -1,6 +1,6 @@
 @php use App\Support\Money; @endphp
 <x-app-layout>
-    <x-ui.page-header title="Payments" subtitle="Check bank transfers customers reported, then approve or reject them. Receipts are read for you; you still decide." />
+    <x-ui.page-header title="Payments" subtitle="Check bank transfers customers reported, then approve or reject them. Smart Receipt reads each receipt and checks it for you; you still decide." />
 
     <div class="mb-4 flex flex-wrap gap-2">
         @foreach (['pending' => 'Waiting for review', 'approved' => 'Approved', 'rejected' => 'Rejected', 'all' => 'All'] as $value => $label)
@@ -11,7 +11,7 @@
         @endforeach
     </div>
 
-    <x-ui.table :headers="['Submitted', 'Account', 'Invoice', 'Amount', 'Reference', 'Receipt check', 'Status', '']">
+    <x-ui.table :headers="['Submitted', 'Account', 'Invoice', 'Amount', 'Reference', 'Smart Receipt check', 'Status', '']">
         @forelse ($payments as $payment)
             <tr class="align-top hover:!bg-indigo-50">
                 <td class="px-4 py-3 text-gray-700">{{ $payment->created_at->format('d/m/Y') }}</td>
@@ -26,9 +26,12 @@
                     @if ($list === null)
                         <span class="text-gray-400">{{ $payment->proof_path ? 'Not read' : '-' }}</span>
                     @else
-                        @if ($printed)
-                            <p class="mb-1 text-gray-500">Receipt: <span class="font-semibold text-gray-900">{{ $printed['amount'] ?: '?' }}</span> · {{ $printed['date'] ?: '?' }}</p>
-                        @endif
+                        <div class="mb-1.5 flex items-center gap-1.5">
+                            <span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-700 ring-1 ring-indigo-100"><x-ui.sparkles class="h-3 w-3" /> Read</span>
+                            @if ($printed)
+                                <span class="text-gray-500"><span class="font-semibold text-slate-900">{{ $printed['amount'] ?: '?' }}</span> · {{ ($payment->receipt_reading['date'] ?? null) ? \Illuminate\Support\Carbon::parse($payment->receipt_reading['date'])->format('d/m/Y') : ($printed['date'] ?: '?') }}</span>
+                            @endif
+                        </div>
                         <ul class="space-y-0.5">
                             @foreach ($list as $check)
                                 <li @class(['flex items-start gap-1.5', 'text-emerald-700' => $check['ok'], 'font-semibold text-amber-700' => ! $check['ok']])>
@@ -42,7 +45,9 @@
                             @endforeach
                         </ul>
                         @if (in_array($payment->id, $ready, true) && $payment->status === 'pending')
-                            <p class="mt-1 font-semibold uppercase text-emerald-700">Ready to approve</p>
+                            <p class="mt-2 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-800">
+                                <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg> Ready to approve
+                            </p>
                         @endif
                     @endif
                 </td>

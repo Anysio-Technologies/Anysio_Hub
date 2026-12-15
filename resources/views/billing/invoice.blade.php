@@ -63,32 +63,84 @@
                 @else
                     <x-form.form method="POST" :action="route('billing.invoices.pay', $invoice)" enctype="multipart/form-data" :autofocus="false" class="space-y-4"
                         x-data="receiptReader('{{ $readsReceipts ? route('billing.invoices.read-receipt', $invoice) : '' }}')">
-                        <div>
-                            <x-form.input-label for="proof" value="Receipt" :required="true" info="JPG, PNG or PDF, up to 5 MB." />
-                            <x-form.file-input id="proof" name="proof" accept="image/jpeg,image/png,application/pdf" class="mt-1" required @change="read($event.target.files[0])" />
-                            <x-form.input-error :messages="$errors->get('proof')" class="mt-2" />
-                        </div>
+                        @if ($readsReceipts)
+                            {{-- Smart Receipt: the receipt is read as soon as it is picked. --}}
+                            <div>
+                                <div class="flex items-center justify-between">
+                                    <x-form.input-label for="proof" value="Receipt" :required="true" />
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white shadow-sm">
+                                        <x-ui.sparkles class="h-3 w-3" /> Smart Receipt
+                                    </span>
+                                </div>
+                                <label for="proof" class="mt-2 block cursor-pointer rounded-2xl border-2 border-dashed p-5 text-center transition"
+                                    :class="dragging ? 'border-indigo-500 bg-indigo-50' : 'border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-white hover:border-indigo-400'"
+                                    @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="drop($event)">
+                                    <input type="file" id="proof" name="proof" accept="image/jpeg,image/png,application/pdf" class="sr-only" required x-ref="proof" @change="read($event.target.files[0])">
+                                    <template x-if="state !== 'reading'">
+                                        <div>
+                                            <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-indigo-600 text-white shadow-md shadow-indigo-200">
+                                                <x-ui.sparkles class="h-5 w-5" />
+                                            </span>
+                                            <p class="mt-3 text-sm font-semibold text-slate-900" x-text="fileName || 'Upload your bank receipt'"></p>
+                                            <p class="mt-1 text-xs text-gray-500" x-show="!fileName">Drop it here or click to choose. We read the amount, date and reference for you.</p>
+                                            <p class="mt-1 text-xs font-semibold text-indigo-600" x-show="fileName" x-cloak>Choose another file</p>
+                                            <p class="mt-2 text-[11px] text-gray-400">JPG, PNG or PDF, up to 5 MB</p>
+                                        </div>
+                                    </template>
+                                    <div x-show="state === 'reading'" x-cloak class="py-2" role="status">
+                                        <span class="relative mx-auto flex h-11 w-11 items-center justify-center">
+                                            <span class="absolute inset-0 animate-ping rounded-full bg-indigo-400 opacity-40"></span>
+                                            <span class="relative flex h-11 w-11 items-center justify-center rounded-full bg-indigo-600 text-white"><x-ui.sparkles class="h-5 w-5" /></span>
+                                        </span>
+                                        <p class="mt-3 text-sm font-semibold text-indigo-700">Reading your receipt…</p>
+                                        <p class="mt-1 text-xs text-gray-500">Finding the amount, date, status and reference</p>
+                                    </div>
+                                </label>
+                                <x-form.input-error :messages="$errors->get('proof')" class="mt-2" />
+                            </div>
 
-                        <p x-show="state === 'reading'" x-cloak class="flex items-center gap-2 text-sm text-indigo-700">
-                            <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" class="opacity-25"/><path d="M21 12a9 9 0 00-9-9" stroke="currentColor" stroke-width="2"/></svg>
-                            Reading your receipt…
-                        </p>
-                        <p x-show="state === 'failed'" x-cloak class="text-sm text-gray-500">We could not read this receipt. Please type the reference yourself.</p>
-                        <div x-show="state === 'read'" x-cloak class="space-y-2 rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-sm text-indigo-700">
-                            <p class="font-semibold">Read from your receipt. Please check it.</p>
-                            <dl class="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1">
-                                <dt>Amount</dt><dd class="font-medium text-gray-900" x-text="result.amount || '-'"></dd>
-                                <dt>Date</dt><dd class="font-medium text-gray-900" x-text="result.date || '-'"></dd>
-                                <dt>Status</dt><dd class="font-medium text-gray-900" x-text="result.status || '-'"></dd>
-                            </dl>
-                        </div>
-                        <p x-show="state === 'read' && result.is_receipt === false" x-cloak role="alert" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">This does not look like a payment receipt. Please check the file.</p>
-                        <p x-show="state === 'read' && result.amount_note" x-cloak role="alert" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" x-text="result.amount_note + ' Please check the receipt, or pay the rest first.'"></p>
-                        <p x-show="state === 'read' && result.successful === false" x-cloak role="alert" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">The receipt does not say the transfer was successful. Please wait until it is.</p>
+                            <p x-show="state === 'failed'" x-cloak class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-600">We could not read this receipt. Please type the reference yourself.</p>
+
+                            <div x-show="state === 'read'" x-cloak class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-indigo-200">
+                                <div class="flex items-center justify-between bg-indigo-600 px-4 py-2 text-white">
+                                    <span class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider"><x-ui.sparkles class="h-3.5 w-3.5" /> Read from your receipt</span>
+                                    <span class="text-[11px] text-indigo-100">Please check it</span>
+                                </div>
+                                <dl class="grid grid-cols-3 divide-x divide-gray-100 text-center">
+                                    <div class="px-2 py-3">
+                                        <dt class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Amount</dt>
+                                        <dd class="mt-1 text-sm font-bold text-slate-900" x-text="result.amount || '-'"></dd>
+                                        <dd class="mt-1 text-[11px] font-semibold" :class="result.amount_matches ? 'text-emerald-600' : 'text-amber-600'" x-text="result.amount_matches ? '✓ Matches invoice' : '! Check amount'"></dd>
+                                    </div>
+                                    <div class="px-2 py-3">
+                                        <dt class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Date</dt>
+                                        <dd class="mt-1 text-sm font-bold text-slate-900" x-text="result.date || '-'"></dd>
+                                    </div>
+                                    <div class="px-2 py-3">
+                                        <dt class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Status</dt>
+                                        <dd class="mt-1 text-sm font-bold text-slate-900" x-text="result.status || '-'"></dd>
+                                        <dd class="mt-1 text-[11px] font-semibold" :class="result.successful ? 'text-emerald-600' : 'text-amber-600'" x-text="result.successful ? '✓ Successful' : '! Not successful'"></dd>
+                                    </div>
+                                </dl>
+                            </div>
+                            <p x-show="state === 'read' && result.is_receipt === false" x-cloak role="alert" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">This does not look like a payment receipt. Please check the file.</p>
+                            <p x-show="state === 'read' && result.amount_note" x-cloak role="alert" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" x-text="result.amount_note + ' Please check the receipt, or pay the rest first.'"></p>
+                            <p x-show="state === 'read' && result.successful === false" x-cloak role="alert" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">The receipt does not say the transfer was successful. Please wait until it is.</p>
+                        @else
+                            <div>
+                                <x-form.input-label for="proof" value="Receipt" :required="true" info="JPG, PNG or PDF, up to 5 MB." />
+                                <x-form.file-input id="proof" name="proof" accept="image/jpeg,image/png,application/pdf" class="mt-1" required />
+                                <x-form.input-error :messages="$errors->get('proof')" class="mt-2" />
+                            </div>
+                        @endif
 
                         <div>
-                            <x-form.input-label for="reference" value="Transfer reference" :required="true" />
-                            <x-form.text-input id="reference" name="reference" class="mt-1" :value="old('reference')" required x-ref="reference" />
+                            <div class="flex items-center justify-between">
+                                <x-form.input-label for="reference" value="Transfer reference" :required="true" />
+                                <span x-show="filled" x-cloak class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600"><x-ui.sparkles class="h-3 w-3" /> Filled in from receipt</span>
+                            </div>
+                            <x-form.text-input id="reference" name="reference" class="mt-1" :value="old('reference')" required x-ref="reference"
+                                x-bind:class="filled && '!border-indigo-300 !bg-indigo-50/60'" @input="filled = false" />
                             <x-form.input-error :messages="$errors->get('reference')" class="mt-2" />
                         </div>
                         <div>
@@ -110,8 +162,22 @@
             return {
                 state: 'idle',
                 result: {},
+                fileName: '',
+                filled: false,
+                dragging: false,
+                drop(event) {
+                    this.dragging = false;
+                    const file = event.dataTransfer.files[0];
+                    if (!file) return;
+                    const files = new DataTransfer();
+                    files.items.add(file);
+                    this.$refs.proof.files = files.files;
+                    this.read(file);
+                },
                 async read(file) {
                     if (!url || !file) return;
+                    this.fileName = file.name;
+                    if (this.filled) { this.$refs.reference.value = ''; this.filled = false; }
                     this.state = 'reading';
                     const body = new FormData();
                     body.append('proof', file);
@@ -127,6 +193,7 @@
                         this.state = 'read';
                         if (result.reference && !result.reference.includes('[?]') && !this.$refs.reference.value) {
                             this.$refs.reference.value = result.reference;
+                            this.filled = true;
                         }
                     } catch (e) {
                         this.state = 'failed';

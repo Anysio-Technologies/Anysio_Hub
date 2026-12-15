@@ -16,12 +16,22 @@ class SubscriptionPayment extends Model
 
     protected $fillable = [
         'subscription_invoice_id', 'user_id', 'amount', 'method', 'reference', 'proof_path',
-        'status', 'reviewed_by', 'reviewed_at', 'remarks',
+        'status', 'reviewed_by', 'reviewed_at', 'remarks', 'receipt_reading', 'receipt_reference', 'receipt_read_at',
     ];
 
     protected function casts(): array
     {
-        return ['amount' => 'integer', 'reviewed_at' => 'datetime'];
+        return ['amount' => 'integer', 'reviewed_at' => 'datetime', 'receipt_reading' => 'array', 'receipt_read_at' => 'datetime'];
+    }
+
+    /** Keep what was read from the receipt, and its reference on its own column so reuse can be found. */
+    public function saveReceiptReading(array $reading): void
+    {
+        $this->forceFill([
+            'receipt_reading' => $reading,
+            'receipt_reference' => $reading['reference'] ?? null,
+            'receipt_read_at' => now(),
+        ])->save();
     }
 
     public function invoice(): BelongsTo

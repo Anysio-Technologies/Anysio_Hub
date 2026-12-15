@@ -61,16 +61,35 @@
                 @if ($invoice->payments->where('status', 'pending')->isNotEmpty())
                     <p class="text-sm text-amber-700">Your payment is waiting for review. We will update this invoice once it is confirmed.</p>
                 @else
-                    <x-form.form method="POST" :action="route('billing.invoices.pay', $invoice)" enctype="multipart/form-data" :autofocus="false" class="space-y-4">
-                        <div>
-                            <x-form.input-label for="reference" value="Transfer reference" :required="true" />
-                            <x-form.text-input id="reference" name="reference" class="mt-1" :value="old('reference')" required />
-                            <x-form.input-error :messages="$errors->get('reference')" class="mt-2" />
-                        </div>
+                    <x-form.form method="POST" :action="route('billing.invoices.pay', $invoice)" enctype="multipart/form-data" :autofocus="false" class="space-y-4"
+                        x-data="receiptReader('{{ $readsReceipts ? route('billing.invoices.read-receipt', $invoice) : '' }}')">
                         <div>
                             <x-form.input-label for="proof" value="Receipt" :required="true" info="JPG, PNG or PDF, up to 5 MB." />
-                            <x-form.file-input id="proof" name="proof" accept="image/jpeg,image/png,application/pdf" class="mt-1" required />
+                            <x-form.file-input id="proof" name="proof" accept="image/jpeg,image/png,application/pdf" class="mt-1" required @change="read($event.target.files[0])" />
                             <x-form.input-error :messages="$errors->get('proof')" class="mt-2" />
+                        </div>
+
+                        <p x-show="state === 'reading'" x-cloak class="flex items-center gap-2 text-sm text-indigo-700">
+                            <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" class="opacity-25"/><path d="M21 12a9 9 0 00-9-9" stroke="currentColor" stroke-width="2"/></svg>
+                            Reading your receipt…
+                        </p>
+                        <p x-show="state === 'failed'" x-cloak class="text-sm text-gray-500">We could not read this receipt. Please type the reference yourself.</p>
+                        <div x-show="state === 'read'" x-cloak class="space-y-2 rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-sm text-indigo-700">
+                            <p class="font-semibold">Read from your receipt. Please check it.</p>
+                            <dl class="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1">
+                                <dt>Amount</dt><dd class="font-medium text-gray-900" x-text="result.amount || '-'"></dd>
+                                <dt>Date</dt><dd class="font-medium text-gray-900" x-text="result.date || '-'"></dd>
+                                <dt>Status</dt><dd class="font-medium text-gray-900" x-text="result.status || '-'"></dd>
+                            </dl>
+                        </div>
+                        <p x-show="state === 'read' && result.is_receipt === false" x-cloak role="alert" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">This does not look like a payment receipt. Please check the file.</p>
+                        <p x-show="state === 'read' && result.amount_note" x-cloak role="alert" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" x-text="result.amount_note + ' Please check the receipt, or pay the rest first.'"></p>
+                        <p x-show="state === 'read' && result.successful === false" x-cloak role="alert" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">The receipt does not say the transfer was successful. Please wait until it is.</p>
+
+                        <div>
+                            <x-form.input-label for="reference" value="Transfer reference" :required="true" />
+                            <x-form.text-input id="reference" name="reference" class="mt-1" :value="old('reference')" required x-ref="reference" />
+                            <x-form.input-error :messages="$errors->get('reference')" class="mt-2" />
                         </div>
                         <div>
                             <x-form.input-label for="remarks" value="Note" />
@@ -84,4 +103,36 @@
             </x-ui.card>
         @endif
     </div>
+
+    <script>
+        // Reads the receipt as soon as it is picked and fills in the reference. Without a reading URL it does nothing.
+        function receiptReader(url) {
+            return {
+                state: 'idle',
+                result: {},
+                async read(file) {
+                    if (!url || !file) return;
+                    this.state = 'reading';
+                    const body = new FormData();
+                    body.append('proof', file);
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            body,
+                            headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' },
+                        });
+                        const result = response.ok ? await response.json() : { read: false };
+                        if (!result.read) { this.state = 'failed'; return; }
+                        this.result = result;
+                        this.state = 'read';
+                        if (result.reference && !result.reference.includes('[?]') && !this.$refs.reference.value) {
+                            this.$refs.reference.value = result.reference;
+                        }
+                    } catch (e) {
+                        this.state = 'failed';
+                    }
+                },
+            };
+        }
+    </script>
 </x-app-layout>

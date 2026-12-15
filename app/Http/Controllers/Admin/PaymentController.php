@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
+use App\Services\ReceiptCheck;
 use App\Services\SubscriptionService;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +26,11 @@ class PaymentController extends Controller
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->latest()->paginate(25)->withQueryString();
 
-        return view('admin.payments.index', compact('payments', 'status'));
+        $receipt = app(ReceiptCheck::class);
+        $checks = $payments->getCollection()->mapWithKeys(fn ($payment) => [$payment->id => $receipt->for($payment)]);
+        $ready = $checks->filter(fn ($list) => $receipt->passes($list))->keys()->all();
+
+        return view('admin.payments.index', compact('payments', 'status', 'checks', 'ready'));
     }
 
     public function proof(SubscriptionPayment $payment): StreamedResponse

@@ -22,8 +22,10 @@ place; never guess. Leave a field empty if the receipt doesn't show it.
 - amount: the amount transferred, as printed, with its currency, such as "RM 1,250.00".
 - date: the date of the transfer, as printed, such as "14/12/2026" or "15 Dec 2026".
 - status: the status word as printed, such as "Successful", "Berjaya", "成功", "Pending" or "Unsuccessful".
-- reference: the transaction or reference number the bank or app gave the transfer. If there are several, the
-  shortest one that is labelled as the transaction or reference number.
+- reference: the number the bank or app gave this transaction, labelled for example Transaction No., Transaction
+  ID, Reference No., No. Rujukan, 交易号, 交易编号 or 参考编号.
+- wallet_reference: an e-wallet's own long reference, labelled for example Wallet Reference or 钱包参考号. It never
+  goes in reference. Empty if there is none.
 - payee: who received the money, as printed.
 - payer: who sent the money, as printed.
 - bank: the bank or app that made the receipt, as printed.
@@ -38,13 +40,14 @@ TEXT;
             'date' => ['type' => 'string'],
             'status' => ['type' => 'string'],
             'reference' => ['type' => 'string'],
+            'wallet_reference' => ['type' => 'string'],
             'payee' => ['type' => 'string'],
             'payer' => ['type' => 'string'],
             'bank' => ['type' => 'string'],
             'is_payment_receipt' => ['type' => 'boolean'],
             'confidence' => ['type' => 'string', 'enum' => ['high', 'low']],
         ],
-        'required' => ['amount', 'date', 'status', 'reference', 'payee', 'payer', 'bank', 'is_payment_receipt', 'confidence'],
+        'required' => ['amount', 'date', 'status', 'reference', 'wallet_reference', 'payee', 'payer', 'bank', 'is_payment_receipt', 'confidence'],
         'additionalProperties' => false,
     ];
 

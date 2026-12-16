@@ -33,7 +33,6 @@ class HomeController extends Controller
             'products' => $user->is_platform_admin ? Product::orderBy('sort_order')->orderBy('name')->get() : $products,
             'isAdmin' => $user->is_platform_admin,
             'subscriptions' => $user->subscriptions()->with('plan')->get()->keyBy('product_id'),
-            'openInvoices' => $user->subscriptionInvoices()->open()->count(),
         ]);
     }
 

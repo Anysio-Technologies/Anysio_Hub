@@ -10,19 +10,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
 
 /** The customer's company details, shared by every product (e.g. shown on PMS invoices). */
 class OrganisationController extends Controller
 {
-    public function edit(Request $request): View
-    {
-        return view('organisation.edit', ['organisation' => $request->user()->ownedOrganisation() ?? new Organisation]);
-    }
-
     public function update(Request $request, ProductWebhookService $webhooks): RedirectResponse
     {
-        $data = $request->validate([
+        $data = $request->validateWithBag('company', [
             'name' => ['required', 'string', 'max:255'],
             'ssm_old_number' => ['nullable', 'string', 'max:50'],
             'ssm_new_number' => ['nullable', 'string', 'max:50'],

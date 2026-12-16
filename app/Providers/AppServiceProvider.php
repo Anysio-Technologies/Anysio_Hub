@@ -6,6 +6,7 @@ use App\Models\OAuthClient;
 use App\Models\Organisation;
 use App\Models\Subscription;
 use App\Models\SubscriptionInvoice;
+use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Observers\AccountChangeObserver;
 use App\Policies\SubscriptionInvoicePolicy;
@@ -37,5 +38,7 @@ class AppServiceProvider extends ServiceProvider
         User::observe(AccountChangeObserver::class);
         Organisation::observe(AccountChangeObserver::class);
         Subscription::observe(AccountChangeObserver::class);
+        SubscriptionInvoice::observe(AccountChangeObserver::class);
+        SubscriptionPayment::observe(AccountChangeObserver::class);
     }
 }

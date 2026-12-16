@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Organisation;
 use App\Models\Plan;
 use App\Models\Product;
+use App\Models\SubscriptionInvoice;
+use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Services\InvitationService;
 use App\Services\RegistrationService;
+use App\Services\SubscriptionService;
 use App\Support\AccountPayload;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
@@ -96,6 +99,37 @@ class AccountController extends Controller
         $subscription = $user->subscriptions()->where('product_id', $request->attributes->get('product')->id)->first();
 
         return response()->json(['subscription' => $subscription ? AccountPayload::subscription($subscription) : null]);
+    }
+
+    /**
+     * A customer uploaded a payment receipt in the product. It waits here for a platform admin to review;
+     * the product hears the outcome through the invoice.updated webhook.
+     */
+    public function submitPayment(Request $request, User $user, SubscriptionInvoice $invoice, SubscriptionService $billing): JsonResponse
+    {
+        if ($invoice->user_id !== $user->id || $invoice->subscription->product_id !== $request->attributes->get('product')->id) {
+            return response()->json(['message' => 'This invoice does not belong to this account.'], 404);
+        }
+        $data = $request->validate([
+            'id' => ['required', 'ulid'],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ]);
+
+        if ($existing = SubscriptionPayment::find($data['id'])) {
+            return response()->json(['payment' => ['id' => $existing->id, 'status' => $existing->status]]);
+        }
+        if ($invoice->payments()->where('status', SubscriptionPayment::STATUS_PENDING)->exists()) {
+            return response()->json(['message' => 'A receipt for this invoice is already waiting for review.'], 422);
+        }
+
+        $payment = $billing->submitPayment($invoice, $user, [
+            'id' => $data['id'],
+            'reference' => $data['reference'] ?? null,
+            'proof_path' => $request->file('proof')->store('payment-proofs/'.$invoice->id, 'local'),
+        ]);
+
+        return response()->json(['payment' => ['id' => $payment->id, 'status' => $payment->status]], 201);
     }
 
     public function organisation(Organisation $organisation): JsonResponse

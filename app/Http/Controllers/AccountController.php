@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Organisation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,6 +15,7 @@ class AccountController extends Controller
         return view('account.edit', [
             'user' => $request->user(),
             'passkeys' => $request->user()->passkeys()->latest()->get(),
+            'organisation' => $request->user()->ownedOrganisation() ?? new Organisation,
         ]);
     }
 

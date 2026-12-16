@@ -9,6 +9,9 @@ return [
 
     'invoice_prefix' => env('HUB_INVOICE_PREFIX', 'SUB'),
 
+    // PMS storage/app/private folder. `hub:import-pms` copies receipts still waiting for review from here.
+    'pms_storage_path' => env('PMS_STORAGE_PATH'),
+
     // Shown on invoices and the billing page for bank transfers.
     'billing' => [
         'company' => env('HUB_BILLING_COMPANY', 'Anysio'),

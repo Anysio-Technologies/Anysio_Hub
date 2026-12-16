@@ -22,19 +22,23 @@ x-hub-app: &hub-app
     # After changing composer.json run: docker compose exec app composer install
     - hub-vendor:/var/www/html/vendor
     - ./docker/certs:/etc/ssl/anysio:ro
+    # PMS uploads, read-only, so `hub:import-pms` can copy receipts that are waiting for review.
+    - ${PMS_STORAGE_DIR:-../Anysio/storage/app/private}:/var/www/pms-storage:ro
   environment:
     # These override .env inside the containers only.
     DB_HOST: mysql
     DB_PORT: 3306
     # PMS database (Anysio PMS Docker stack, published on this computer) for `php artisan hub:import-pms`.
     PMS_DB_HOST: host.docker.internal
-    # Every email goes to Mailpit in the PMS stack (http://localhost:8025).
+    PMS_STORAGE_PATH: /var/www/pms-storage
+    # Emails go to Mailpit in the PMS stack (http://localhost:8025) unless DOCKER_MAIL_HOST is set in .env:
+    # then they go to that real mail server and reach real inboxes (README: "Real emails on this computer").
     MAIL_MAILER: smtp
-    MAIL_SCHEME: "null"
-    MAIL_HOST: mailpit
-    MAIL_PORT: 1025
-    MAIL_USERNAME: "null"
-    MAIL_PASSWORD: "null"
+    MAIL_SCHEME: "${DOCKER_MAIL_SCHEME:-null}"
+    MAIL_HOST: "${DOCKER_MAIL_HOST:-mailpit}"
+    MAIL_PORT: "${DOCKER_MAIL_PORT:-1025}"
+    MAIL_USERNAME: "${DOCKER_MAIL_USERNAME:-null}"
+    MAIL_PASSWORD: "${DOCKER_MAIL_PASSWORD:-null}"
     # Mounted Windows files always look like 777 to Linux.
     PASSPORT_VALIDATE_KEY_PERMISSIONS: "false"
   extra_hosts:

@@ -16,7 +16,7 @@
             <tr class="align-top hover:!bg-indigo-50">
                 <td class="px-4 py-3 text-gray-700">{{ $payment->created_at->format('d/m/Y') }}</td>
                 <td class="px-4 py-3 text-gray-700">{{ $payment->payer->name }}<p class="text-xs text-gray-500">{{ $payment->payer->email }}</p></td>
-                <td class="px-4 py-3"><a href="{{ route('billing.invoices.show', $payment->invoice) }}" class="text-indigo-600 hover:text-indigo-900">{{ $payment->invoice->invoice_no }}</a>
+                <td class="px-4 py-3"><a href="{{ route('admin.invoices.index', ['search' => $payment->invoice->invoice_no]) }}" class="text-indigo-600 hover:text-indigo-900">{{ $payment->invoice->invoice_no }}</a>
                     <p class="text-xs text-gray-500">{{ $payment->invoice->subscription->product->name }}</p></td>
                 <td class="px-4 py-3 text-gray-700">{{ Money::format($payment->amount) }}</td>
                 <td class="px-4 py-3 text-gray-700">{{ $payment->reference ?? '-' }}

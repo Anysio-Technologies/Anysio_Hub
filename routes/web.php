@@ -23,6 +23,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('billing', [BillingController::class, 'index'])->name('billing.index');
     Route::get('billing/invoices/{invoice}', [BillingController::class, 'show'])->name('billing.invoices.show');
     Route::post('billing/invoices/{invoice}/pay', [BillingController::class, 'pay'])->middleware('throttle:10,1')->name('billing.invoices.pay');
+    Route::post('billing/invoices/{invoice}/read-receipt', [BillingController::class, 'readReceipt'])->middleware('throttle:10,1')->name('billing.invoices.read-receipt');
 
     Route::prefix('admin')->name('admin.')->middleware(EnsurePlatformAdmin::class)->group(function () {
         Route::get('users', [Admin\UserController::class, 'index'])->name('users.index');

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
+use App\Services\ReceiptCheck;
+use App\Services\ReceiptReader;
 use App\Services\SubscriptionService;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +27,14 @@ class PaymentController extends Controller
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->latest()->paginate(25)->withQueryString();
 
-        return view('admin.payments.index', compact('payments', 'status'));
+        $receipt = app(ReceiptCheck::class);
+        $checks = $payments->getCollection()->mapWithKeys(fn ($payment) => [$payment->id => $receipt->for($payment)]);
+        $ready = $checks->filter(fn ($list) => $receipt->passes($list))->keys()->all();
+
+        // Without Smart Receipt the column is left out, unless some of these payments were read before.
+        $showChecks = app(ReceiptReader::class)->enabled() || $checks->filter()->isNotEmpty();
+
+        return view('admin.payments.index', compact('payments', 'status', 'checks', 'ready', 'showChecks'));
     }
 
     public function proof(SubscriptionPayment $payment): StreamedResponse

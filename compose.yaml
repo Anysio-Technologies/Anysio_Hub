@@ -21,6 +21,8 @@ x-hub-app: &hub-app
     # vendor/ lives in a Linux volume: reading ~500 library files from the Windows folder made every page take 5-10 s.
     # After changing composer.json run: docker compose exec app composer install
     - hub-vendor:/var/www/html/vendor
+    # Shared Anysio components (../anysio-ui), linked into vendor/anysio/ui by Composer.
+    - ../anysio-ui:/var/www/anysio-ui:ro
     - ./docker/certs:/etc/ssl/anysio:ro
     # PMS uploads, read-only, so `hub:import-pms` can copy receipts that are waiting for review.
     - ${PMS_STORAGE_DIR:-../Anysio/storage/app/private}:/var/www/pms-storage:ro

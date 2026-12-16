@@ -4,8 +4,43 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5075ad2a198a8429819c71a577efe2e0",
+    "content-hash": "fe44aaf50503cfb0c8cf10264ea63d26",
     "packages": [
+        {
+            "name": "anysio/ui",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../anysio-ui",
+                "reference": "38da4539bf107dc931cfdcbec07db2c8198d8966"
+            },
+            "require": {
+                "illuminate/support": "^11.0|^12.0",
+                "illuminate/view": "^11.0|^12.0",
+                "php": "^8.2"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Anysio\\Ui\\UiServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Anysio\\Ui\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Shared Blade components for every Anysio system (PMS, Hub, Social Media).",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
         {
             "name": "brick/math",
             "version": "0.14.8",
@@ -9635,5 +9670,5 @@
     "platform-overrides": {
         "php": "8.2.12"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }

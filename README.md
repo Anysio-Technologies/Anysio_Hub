@@ -112,6 +112,10 @@ Then send the invoices to PMS once, so customers see them there (later changes a
 
 ## Subscription invoices
 
+Buttons, form fields, modals, dropdowns and table headers come from the shared package **anysio/ui**
+(folder `../anysio-ui`, beside this project), the same files Anysio PMS uses. Change them there, not here;
+its README says how. Docker mounts the folder and Composer links it into `vendor/anysio/ui`.
+
 The hub is for Anysio platform admins. **Admin -> Invoices** is the same page as **Billing -> Invoices** in
 Anysio PMS, for every account's subscription invoices: the same table (documents, user details, period, due
 date, amounts, status, actions, remarks), the same invoice and receipt preview with **Print**, **View Payment

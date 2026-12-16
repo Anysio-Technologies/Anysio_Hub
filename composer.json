@@ -13,7 +13,8 @@
         "laravel/framework": "^12.0",
         "laravel/passport": "^13.0",
         "laravel/tinker": "^2.10.1",
-        "lbuchs/webauthn": "~2.2"
+        "lbuchs/webauthn": "~2.2",
+        "anysio/ui": "^1.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -25,6 +26,15 @@
         "nunomaduro/collision": "^8.6",
         "phpunit/phpunit": "^11.5.50"
     },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../anysio-ui",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
     "autoload": {
         "psr-4": {
             "App\\": "app/",

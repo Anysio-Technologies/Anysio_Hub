@@ -19,6 +19,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Company details live on the Profile page; the old address still works.
     Route::get('company', fn () => redirect()->to(route('account.edit').'#company'))->name('organisation.edit');
     Route::post('company', [OrganisationController::class, 'update'])->name('organisation.update');
+    Route::post('company/ssm-read', [OrganisationController::class, 'readSsm'])->name('organisation.ssm.read');
+    Route::get('company/ssm-cert', [OrganisationController::class, 'ssmCert'])->name('organisation.ssm.cert');
 
 
     Route::prefix('admin')->name('admin.')->middleware(EnsurePlatformAdmin::class)->group(function () {

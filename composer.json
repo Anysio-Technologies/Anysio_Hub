@@ -10,11 +10,13 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
+        "anthropic-ai/sdk": "^1.20",
+        "anysio/ui": "^1.0",
+        "composer/ca-bundle": "^1.6",
         "laravel/framework": "^12.0",
         "laravel/passport": "^13.0",
         "laravel/tinker": "^2.10.1",
-        "lbuchs/webauthn": "~2.2",
-        "anysio/ui": "^1.0"
+        "lbuchs/webauthn": "~2.2"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

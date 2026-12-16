@@ -9,10 +9,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # composer.json installs anysio/ui from ../anysio-ui (the shared component package), so put it there.
+      # The repository is private: ANYSIO_UI_TOKEN is a GitHub token that can read Anysio-Technologies/anysio-ui.
+      - uses: actions/checkout@v4
+        with:
+          repository: Anysio-Technologies/anysio-ui
+          token: ${{ secrets.ANYSIO_UI_TOKEN }}
+          path: anysio-ui
+      - run: mv anysio-ui ../anysio-ui
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          extensions: sqlite3, pdo_sqlite, gmp, openssl
+          extensions: sqlite3, pdo_sqlite, gmp, openssl, gd
           coverage: none
       - uses: actions/setup-node@v4
         with:

@@ -8,11 +8,11 @@
     "packages": [
         {
             "name": "anysio/ui",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "dist": {
                 "type": "path",
                 "url": "../anysio-ui",
-                "reference": "38da4539bf107dc931cfdcbec07db2c8198d8966"
+                "reference": "14121542f32a41ed8a05af7dd458d232fb2a5c1b"
             },
             "require": {
                 "illuminate/support": "^11.0|^12.0",

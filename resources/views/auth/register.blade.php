@@ -1,9 +1,10 @@
 <x-guest-layout>
-    <h1 class="mb-1 text-2xl font-bold text-slate-900">Create your Anysio account</h1>
-    <p class="mb-6 text-sm text-gray-500">Use one account for Anysio PMS and every other Anysio product.</p>
+    <p class="text-xs font-semibold uppercase tracking-widest text-indigo-600">{{ $product->name }}</p>
+    <h1 class="mb-1 mt-1 text-2xl font-bold text-slate-900">Create your {{ $product->name }} account</h1>
+    <p class="mb-6 text-sm text-gray-500">This is an Anysio account. Later you can use the same account for every other Anysio product.</p>
 
-    <x-form.form method="POST" action="{{ route('register') }}" :focus-errors="true"
-        x-data="{ planCode: @js(old('plan_code', $planCode)) }" class="space-y-4">
+    <x-form.form method="POST" action="{{ route('register') }}" :focus-errors="true" class="space-y-4">
+        <input type="hidden" name="product" value="{{ $product->key }}">
         <div>
             <x-form.input-label for="name" value="Your name" :required="true" />
             <x-form.text-input id="name" class="mt-1" type="text" name="name" :value="old('name')" required autocomplete="name" />
@@ -23,13 +24,13 @@
         </div>
 
         <div>
-            <x-form.input-label for="plan_code" value="Plan code" info="The reference code Anysio gave you for your plan. Leave it empty to choose a plan later." />
-            <x-form.text-input id="plan_code" class="mt-1" type="text" name="plan_code" x-model="planCode" autocomplete="off" />
+            <x-form.input-label for="plan_code" value="Plan code" :required="true" info="The reference code Anysio gave you for your {{ $product->name }} plan." />
+            <x-form.text-input id="plan_code" class="mt-1" type="text" name="plan_code" :value="old('plan_code', $planCode)" required autocomplete="off" />
             <x-form.input-error :messages="$errors->get('plan_code')" class="mt-2" />
         </div>
 
-        @foreach ($productRoles as $productKey => $roles)
-            <fieldset x-show="planCode" x-cloak>
+        @if ($roles)
+            <fieldset>
                 <legend class="block text-sm font-medium uppercase text-gray-700">Account type <span class="text-red-500">*</span></legend>
                 <div class="mt-2 space-y-2">
                     @foreach ($roles as $value => $label)
@@ -42,7 +43,7 @@
                 </div>
                 <x-form.input-error :messages="$errors->get('account_role')" class="mt-2" />
             </fieldset>
-        @endforeach
+        @endif
 
         <div>
             <x-form.input-label for="password" value="Password" :required="true" />

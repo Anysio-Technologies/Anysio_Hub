@@ -72,7 +72,7 @@
                 @forelse ($subscription->invoices->sortByDesc('created_at') as $invoice)
                     <li class="py-3" x-data="{ open: false }">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <a href="{{ route('billing.invoices.show', $invoice) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $invoice->invoice_no }}</a>
+                            <a href="{{ route('admin.invoices.index', ['search' => $invoice->invoice_no]) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $invoice->invoice_no }}</a>
                             <span class="text-gray-700">{{ Money::format($invoice->total_amount) }} · balance {{ Money::format($invoice->amount_balance) }}</span>
                             <x-ui.badge :status="$invoice->status" />
                         </div>

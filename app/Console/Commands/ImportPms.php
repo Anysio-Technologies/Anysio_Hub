@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\PaymentMethod;
 use App\Models\OrganisationMember;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
@@ -9,10 +10,15 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 /**
- * Phase 3: copy accounts, companies, plans, subscriptions, subscription invoices and legal consents
- * from Anysio PMS into the hub, keeping every id. Safe to run again (rows are upserted by id).
+ * Phase 3: copy accounts, companies, plans, subscriptions, subscription invoices, their payments and
+ * legal consents from Anysio PMS into the hub, keeping every id. Safe to run again: rows are upserted by
+ * id, and billing the hub has moved on since (a renewal, a paid invoice, a reviewed payment) is kept.
+ *
+ * Settled PMS payments become approved hub payments. Receipts still waiting in PMS become pending hub
+ * payments for a platform admin to review; their files are copied from PMS_STORAGE_PATH when it is set.
  *
  * Writes nothing to PMS except users.hub_user_id (skip with --no-link). PMS data is never deleted.
  */
@@ -54,8 +60,11 @@ class ImportPms extends Command
         $plans = $this->plans($productId);
         $subscriptions = $this->subscriptions($productId, $userMap, $plans->pluck('id')->all(), $companies['members']);
         $invoices = $this->invoices($subscriptions);
+        $subscriptions = $this->keepHubProgress('subscriptions', $subscriptions);
+        $invoices = $this->keepHubProgress('subscription_invoices', $invoices);
+        $payments = $this->payments($invoices['all'], $invoices['write'], $userMap);
 
-        $this->summary($users->count(), $conflicts, $documents, $companies, $plans, $subscriptions, $invoices);
+        $this->summary($users->count(), $conflicts, $documents, $companies, $plans, $subscriptions['write'], $invoices['write'], $payments);
 
         if ($dryRun) {
             $this->warn('Dry run: nothing was written.');
@@ -63,7 +72,9 @@ class ImportPms extends Command
             return self::SUCCESS;
         }
 
-        DB::transaction(function () use ($productId, $users, $userMap, $documents, $companies, $plans, $subscriptions, $invoices) {
+        $this->copyReceiptFiles($payments);
+
+        DB::transaction(function () use ($productId, $users, $userMap, $documents, $companies, $plans, $subscriptions, $invoices, $payments) {
             $this->writeUsers($users, $userMap);
             $this->grantPmsAccess($productId, $userMap);
             $this->upsert('legal_documents', $documents['rows']);
@@ -71,8 +82,18 @@ class ImportPms extends Command
             $this->upsert('organisations', $companies['rows']);
             $this->upsert('organisation_user', $companies['members'], ['organisation_id', 'user_id']);
             $this->upsert('plans', $plans->all());
-            $this->upsert('subscriptions', $subscriptions->all());
-            $this->upsert('subscription_invoices', $invoices->all());
+            $this->upsert('subscriptions', $subscriptions['write']->all());
+            $this->upsert('subscription_invoices', $invoices['write']->all());
+            // Inserted once: a payment the hub has since reviewed is never put back to pending.
+            foreach (array_chunk($payments['rows'], 500) as $chunk) {
+                DB::table('subscription_payments')->insertOrIgnore($chunk);
+            }
+            // Payments copied before the hub kept a payment date get it now; nothing else changes.
+            foreach ($payments['rows'] as $row) {
+                if ($row['payment_date']) {
+                    DB::table('subscription_payments')->where('id', $row['id'])->whereNull('payment_date')->update(['payment_date' => $row['payment_date']]);
+                }
+            }
         });
         $this->info('Copied into the hub.');
 
@@ -271,6 +292,10 @@ class ImportPms extends Command
         $invoices = $this->pms->table('invoices')
             ->where('context', 'subscription')->whereNull('deleted_at')
             ->whereIn('billable_id', $bySubscription->keys())->get();
+        $paidOn = $this->pmsHas('transactions')
+            ? $this->pms->table('transactions')->whereIn('invoice_id', $invoices->pluck('id'))->whereNull('deleted_at')
+                ->selectRaw('invoice_id, max(payment_date) as paid_on')->groupBy('invoice_id')->pluck('paid_on', 'invoice_id')
+            : collect();
         $descriptions = $this->pms->table('invoice_items')->whereIn('invoice_id', $invoices->pluck('id'))
             ->orderBy('created_at')->get()->groupBy('invoice_id')->map(fn ($items) => $items->first()->description);
 
@@ -291,10 +316,123 @@ class ImportPms extends Command
                 'void', 'cancelled' => 'void',
                 default => 'unpaid',
             },
-            'paid_at' => $i->status === 'paid' ? $i->updated_at : null,
+            'paid_at' => $i->status === 'paid' ? ($paidOn[$i->id] ?? $i->updated_at) : null,
             'created_at' => $i->created_at,
             'updated_at' => $i->updated_at,
         ])->values();
+    }
+
+    /**
+     * Settled PMS payments (transactions) become approved hub payments, so a paid invoice shows how it
+     * was paid. Receipts still waiting for review in PMS become pending hub payments.
+     *
+     * @return array{rows: array<int, array>, files: array<string, string>, approved: int, pending: int, missing: int}
+     */
+    private function payments(Collection $invoices, Collection $writable, array $userMap): array
+    {
+        $result = ['rows' => [], 'files' => [], 'approved' => 0, 'pending' => 0, 'missing' => 0];
+        $byId = $invoices->keyBy('id');
+
+        if ($this->pmsHas('transactions')) {
+            $settled = $this->pms->table('transactions')->whereIn('invoice_id', $byId->keys())
+                ->whereNull('deleted_at')->where('amount_applied', '>', 0)->orderBy('created_at')->get();
+            foreach ($settled as $t) {
+                $result['rows'][] = [
+                    'id' => $t->id,
+                    'subscription_invoice_id' => $t->invoice_id,
+                    'user_id' => $byId[$t->invoice_id]['user_id'],
+                    'amount' => (int) $t->amount_applied,
+                    'method' => $t->payment_method ?: PaymentMethod::BANK_TRANSFER->value,
+                    'reference' => $t->transaction_ref ?: $t->receipt_no,
+                    'payment_date' => $t->payment_date ? Carbon::parse($t->payment_date)->toDateString() : null,
+                    'proof_path' => null,
+                    'status' => 'approved',
+                    'reviewed_by' => $userMap[$t->approved_by] ?? null,
+                    'reviewed_at' => Carbon::parse($t->payment_date)->startOfDay(),
+                    'remarks' => trim('Paid in Anysio PMS'.($t->receipt_no ? ", receipt {$t->receipt_no}" : '').'. '.($t->remarks ?? '')),
+                    'created_at' => $t->created_at,
+                    'updated_at' => $t->updated_at,
+                ];
+                $result['approved']++;
+            }
+        }
+
+        if ($this->pmsHas('payments')) {
+            // Only invoices still open in PMS and not settled on the hub since.
+            $open = $writable->whereIn('status', ['unpaid', 'partial'])->where('amount_balance', '>', 0)->keyBy('id');
+            $waiting = $this->pms->table('payments')->whereIn('invoice_id', $open->keys())
+                ->where('status', 'pending')->orderBy('created_at')->get()
+                ->unique('invoice_id'); // one receipt to review per invoice, like the hub
+            $storage = config('hub.pms_storage_path');
+            foreach ($waiting as $p) {
+                $source = $storage ? rtrim($storage, '/\\').'/'.ltrim($p->receipt_path, '/') : null;
+                $proof = null;
+                if ($source && is_file($source)) {
+                    $proof = 'payment-proofs/'.$p->invoice_id.'/pms-'.basename($p->receipt_path);
+                    $result['files'][$proof] = $source;
+                } else {
+                    $result['missing']++;
+                }
+                $result['rows'][] = [
+                    'id' => $p->id,
+                    'subscription_invoice_id' => $p->invoice_id,
+                    'user_id' => $userMap[$p->submitted_by] ?? $open[$p->invoice_id]['user_id'],
+                    'amount' => (int) $open[$p->invoice_id]['amount_balance'],
+                    'method' => PaymentMethod::BANK_TRANSFER->value,
+                    'reference' => $p->transaction_ref,
+                    'payment_date' => null,
+                    'proof_path' => $proof,
+                    'status' => 'pending',
+                    'reviewed_by' => null,
+                    'reviewed_at' => null,
+                    'remarks' => $proof ? 'Receipt uploaded in Anysio PMS.' : "Receipt uploaded in Anysio PMS; the file is still there: {$p->receipt_path}",
+                    'created_at' => $p->created_at,
+                    'updated_at' => $p->updated_at,
+                ];
+                $result['pending']++;
+            }
+        }
+
+        return $result;
+    }
+
+    /** Copies receipt files before the rows that point to them are written. */
+    private function copyReceiptFiles(array $payments): void
+    {
+        foreach ($payments['files'] as $path => $source) {
+            if (! Storage::disk('local')->exists($path)) {
+                Storage::disk('local')->put($path, file_get_contents($source));
+            }
+        }
+    }
+
+    /**
+     * Rows the hub has already moved past are not overwritten with older PMS data: a subscription the hub
+     * renewed (later end date) or an invoice the hub settled (more paid, or paid/void).
+     *
+     * @return array{all: Collection, write: Collection}
+     */
+    private function keepHubProgress(string $table, Collection $rows): array
+    {
+        $hub = DB::table($table)->whereIn('id', $rows->pluck('id'))->get()->keyBy('id');
+
+        return ['all' => $rows, 'write' => $rows->reject(function (array $row) use ($hub, $table) {
+            $current = $hub[$row['id']] ?? null;
+            if (! $current) {
+                return false;
+            }
+            if ($table === 'subscriptions') {
+                return $current->end_date && (! $row['end_date'] || $current->end_date > $row['end_date']);
+            }
+
+            return in_array($current->status, ['paid', 'void'], true) && $current->status !== $row['status']
+                || (int) $current->amount_paid > $row['amount_paid'];
+        })->values()];
+    }
+
+    private function pmsHas(string $table): bool
+    {
+        return Schema::connection('pms')->hasTable($table);
     }
 
     private function upsert(string $table, array $rows, array $uniqueBy = ['id']): void
@@ -322,7 +460,7 @@ class ImportPms extends Command
         $this->info('Linked '.count($userMap).' PMS account(s) to the hub.');
     }
 
-    private function summary(int $users, int $conflicts, array $documents, array $companies, Collection $plans, Collection $subscriptions, Collection $invoices): void
+    private function summary(int $users, int $conflicts, array $documents, array $companies, Collection $plans, Collection $subscriptions, Collection $invoices, array $payments): void
     {
         $this->table(['What', 'Rows'], [
             ['Accounts that sign in', $users],
@@ -334,7 +472,12 @@ class ImportPms extends Command
             ['Plans (ref code packages)', $plans->count()],
             ['Subscriptions', $subscriptions->count()],
             ['Subscription invoices', $invoices->count()],
+            ['Payments already settled in PMS', $payments['approved']],
+            ['Receipts waiting for review', $payments['pending']],
         ]);
+        if ($payments['missing'] > 0) {
+            $this->warn("{$payments['missing']} waiting receipt file(s) were not copied: set PMS_STORAGE_PATH to the PMS storage/app/private folder and run again, or check them in PMS.");
+        }
 
         $skipped = $this->pms->table('users')->whereNull('deleted_at')->count() - $users;
         $this->line("Not copied: {$skipped} PMS record(s) without their own login (tenants and owners who never activated, or placeholder emails). They stay in PMS and can be invited later.");

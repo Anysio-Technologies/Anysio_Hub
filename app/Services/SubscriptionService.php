@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\PaymentMethod;
 use App\Models\Organisation;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -124,25 +125,40 @@ class SubscriptionService
             throw ValidationException::withMessages(['invoice' => 'This invoice is already settled.']);
         }
 
-        return $invoice->payments()->create([
+        $payment = new SubscriptionPayment([
             'user_id' => $payer->id,
             'amount' => $invoice->amount_balance,
-            'method' => $data['method'] ?? 'bank_transfer',
+            'method' => $data['method'] ?? PaymentMethod::BANK_TRANSFER->value,
             'reference' => $data['reference'] ?? null,
             'proof_path' => $data['proof_path'] ?? null,
             'remarks' => $data['remarks'] ?? null,
             'status' => SubscriptionPayment::STATUS_PENDING,
         ]);
+        // A product sends its own id, so a retried upload is recognised instead of counted twice.
+        if (! empty($data['id'])) {
+            $payment->id = $data['id'];
+        }
+
+        return $invoice->payments()->save($payment);
     }
 
-    public function approvePayment(SubscriptionPayment $payment, User $reviewer, ?int $amount = null): SubscriptionPayment
+    /**
+     * Approves a receipt sent by the customer. $details are what the admin checked in
+     * Record Payment: method, reference, payment_date and remarks.
+     */
+    public function approvePayment(SubscriptionPayment $payment, User $reviewer, ?int $amount = null, array $details = []): SubscriptionPayment
     {
-        return DB::transaction(function () use ($payment, $reviewer, $amount) {
+        return DB::transaction(function () use ($payment, $reviewer, $amount, $details) {
             $payment = SubscriptionPayment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             if ($payment->status !== SubscriptionPayment::STATUS_PENDING) {
                 throw ValidationException::withMessages(['payment' => 'This payment was already reviewed.']);
             }
-            $payment->update([
+            $payment->update(array_filter([
+                'method' => $details['method'] ?? null,
+                'reference' => $details['reference'] ?? null,
+                'payment_date' => $details['payment_date'] ?? null,
+                'remarks' => $details['remarks'] ?? null,
+            ], fn ($value) => $value !== null && $value !== '') + [
                 'amount' => $amount ?? $payment->amount,
                 'status' => SubscriptionPayment::STATUS_APPROVED,
                 'reviewed_by' => $reviewer->id,
@@ -173,14 +189,16 @@ class SubscriptionService
     }
 
     /** A platform admin records money received outside the billing page. */
-    public function recordPayment(SubscriptionInvoice $invoice, User $reviewer, int $amount, string $method, ?string $reference): SubscriptionPayment
+    public function recordPayment(SubscriptionInvoice $invoice, User $reviewer, int $amount, string $method, ?string $reference, ?string $paymentDate = null, ?string $remarks = null): SubscriptionPayment
     {
-        return DB::transaction(function () use ($invoice, $reviewer, $amount, $method, $reference) {
+        return DB::transaction(function () use ($invoice, $reviewer, $amount, $method, $reference, $paymentDate, $remarks) {
             $payment = $invoice->payments()->create([
                 'user_id' => $invoice->user_id,
                 'amount' => $amount,
                 'method' => $method,
                 'reference' => $reference,
+                'payment_date' => $paymentDate ?? today()->toDateString(),
+                'remarks' => $remarks,
                 'status' => SubscriptionPayment::STATUS_APPROVED,
                 'reviewed_by' => $reviewer->id,
                 'reviewed_at' => now(),
@@ -191,14 +209,33 @@ class SubscriptionService
         });
     }
 
-    public function voidInvoice(SubscriptionInvoice $invoice): void
+    /**
+     * Voids an invoice, paid or not, as Anysio PMS does. Money already received stays
+     * recorded with its receipt and the subscription period is not changed: the hub has
+     * no wallet, so any refund or shorter period is arranged by the admin. A receipt still
+     * waiting for review is rejected, so the customer can see why.
+     */
+    public function voidInvoice(SubscriptionInvoice $invoice, User $reviewer, string $reason): void
     {
-        DB::transaction(function () use ($invoice) {
+        DB::transaction(function () use ($invoice, $reviewer, $reason) {
             $invoice = SubscriptionInvoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
-            if ($invoice->amount_paid > 0) {
-                throw ValidationException::withMessages(['invoice' => 'An invoice with payments cannot be voided.']);
+            if ($invoice->status === SubscriptionInvoice::STATUS_VOID) {
+                throw ValidationException::withMessages(['invoice' => 'This invoice is already void.']);
             }
-            $invoice->update(['status' => SubscriptionInvoice::STATUS_VOID, 'amount_balance' => 0]);
+            $reason = trim($reason);
+            if ($reason === '') {
+                throw ValidationException::withMessages(['reason' => 'Enter a reason for voiding the invoice.']);
+            }
+            $invoice->payments()->where('status', SubscriptionPayment::STATUS_PENDING)->get()
+                ->each(fn (SubscriptionPayment $payment) => $payment->update([
+                    'status' => SubscriptionPayment::STATUS_REJECTED, 'reviewed_by' => $reviewer->id,
+                    'reviewed_at' => now(), 'remarks' => 'Invoice voided: '.$reason,
+                ]));
+            $invoice->update([
+                'status' => SubscriptionInvoice::STATUS_VOID,
+                'amount_balance' => 0,
+                'remarks' => trim(($invoice->remarks ?? '').' [VOIDED '.now()->format('d/m/Y H:i').'] '.$reason),
+            ]);
         });
     }
 

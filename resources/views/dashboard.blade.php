@@ -2,13 +2,6 @@
     <x-ui.page-header :title="$isAdmin ? 'Anysio products' : 'My products'"
         subtitle="Choose which product to open." />
 
-    @if ($openInvoices > 0)
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            <span>You have {{ $openInvoices }} unpaid {{ Str::plural('invoice', $openInvoices) }}.</span>
-            <a href="{{ route('billing.index') }}" class="font-semibold text-amber-900 underline">Go to billing</a>
-        </div>
-    @endif
-
     <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         @forelse ($products as $product)
             @php $subscription = $subscriptions->get($product->id); @endphp

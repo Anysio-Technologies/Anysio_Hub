@@ -9,6 +9,9 @@ return [
 
     'invoice_prefix' => env('HUB_INVOICE_PREFIX', 'SUB'),
 
+    // PMS storage/app/private folder. `hub:import-pms` copies receipts still waiting for review from here.
+    'pms_storage_path' => env('PMS_STORAGE_PATH'),
+
     // Shown on invoices and the billing page for bank transfers.
     'billing' => [
         'company' => env('HUB_BILLING_COMPANY', 'Anysio'),
@@ -22,6 +25,15 @@ return [
         'pms' => [
             'agentAdmin' => 'Property agent or management company',
             'ownerAdmin' => 'Property owner managing my own properties',
+        ],
+    ],
+
+    // What each product's own sign-up form asks for, shown where people choose a product. Optional.
+    'sign_up_asks' => [
+        'pms' => [
+            'Whether you are an owner, tenant or agent',
+            'Your plan code, or your IC number',
+            'Your name, email and a password',
         ],
     ],
 

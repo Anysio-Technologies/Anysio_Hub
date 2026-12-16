@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Models\Organisation;
 use App\Models\Subscription;
+use App\Models\SubscriptionInvoice;
+use App\Models\SubscriptionPayment;
 use App\Models\User;
 
 /**
@@ -71,6 +73,37 @@ final class AccountPayload
                 'status' => $plan->status,
             ] : null,
             'updated_at' => $subscription->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /** A subscription invoice with its payments, so a product can show it and take a receipt for it. */
+    public static function invoice(SubscriptionInvoice $invoice): array
+    {
+        return [
+            'id' => $invoice->id,
+            'product' => $invoice->subscription->product->key,
+            'subscription_id' => $invoice->subscription_id,
+            'user_id' => $invoice->user_id,
+            'invoice_no' => $invoice->invoice_no,
+            'description' => $invoice->description,
+            'period' => $invoice->period?->toDateString(),
+            'due_date' => $invoice->due_date?->toDateString(),
+            'total_amount' => $invoice->total_amount,
+            'amount_paid' => $invoice->amount_paid,
+            'amount_balance' => $invoice->amount_balance,
+            'status' => $invoice->status,
+            'paid_at' => $invoice->paid_at?->toIso8601String(),
+            'created_at' => $invoice->created_at?->toIso8601String(),
+            'payments' => $invoice->payments->map(fn (SubscriptionPayment $payment) => [
+                'id' => $payment->id,
+                'amount' => $payment->amount,
+                'method' => $payment->method,
+                'reference' => $payment->reference,
+                'status' => $payment->status,
+                'reviewed_at' => $payment->reviewed_at?->toIso8601String(),
+                'remarks' => $payment->remarks,
+            ])->values()->all(),
+            'updated_at' => $invoice->updated_at?->toIso8601String(),
         ];
     }
 }

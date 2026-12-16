@@ -5,7 +5,7 @@ The home of all Anysio products. The hub owns:
 - **Anysio accounts**: sign-in (password and passkeys), email verification, password resets, terms consent.
 - **Companies** (organisations) and their members.
 - **Products and plans**: Anysio PMS now, Anysio Social and others later.
-- **Subscription billing**: invoices, payment proof upload, admin approval, daily renewals.
+- **Subscription billing**: invoices and daily renewals. Customers pay and upload their proof in the product; Anysio admins review and record payments under **Admin -> Invoices**.
 - **Single sign-on** for products (OAuth2 authorization code + PKCE, Laravel Passport) and a small
   server-to-server API (`/api/v1`, client credentials, scope `accounts`).
 
@@ -20,7 +20,50 @@ Products keep their own data. They receive account changes through signed webhoo
 Stack: Laravel 12, PHP 8.2+, Blade + Alpine + Tailwind, Vite. Design follows
 [docs/design/anysio-theme.md](docs/design/anysio-theme.md), the same theme as Anysio PMS.
 
-## Local setup (XAMPP)
+## Local setup (Docker)
+
+Runs together with the Anysio PMS Docker setup. The full Windows guide is
+`docs/docker/local-development.md` in the PMS repository; in short:
+
+    docker network create anysio-dev        (once per computer, shared with PMS)
+    mkcert -cert-file docker/certs/anysio-hub.local.pem -key-file docker/certs/anysio-hub.local-key.pem anysio-hub.local
+    copy "%LOCALAPPDATA%\mkcert\rootCA.pem" docker\certs\mkcert-rootCA.crt   (path from `mkcert -CAROOT`)
+    (start Anysio PMS first: its `edge` container answers https://anysio-hub.local on port 443)
+    docker compose up -d --build
+    docker compose exec app composer install
+    docker compose exec app php artisan migrate --seed
+    npm install && npm run build     (on Windows, as before)
+
+Needs `127.0.0.1 anysio-hub.local` in the Windows hosts file.
+
+Services: `app` (Apache + PHP 8.4 like the live server, https://anysio-hub.local through the PMS
+front door, or directly on `HUB_HTTPS_PORT`, default 8443), `queue` (webhooks), `scheduler`
+(renewals), `mysql` (MariaDB 10.11 like the live server, host port `HUB_DB_FORWARD_PORT`,
+default 3307). Change versions with `PHP_VERSION` and `HUB_DB_IMAGE` in `.env`. Run artisan with
+`docker compose exec app php artisan ...`; tests with `docker compose exec app php vendor/bin/phpunit`.
+Inside the containers `DB_HOST=mysql`, `PMS_DB_HOST=host.docker.internal` and Mailpit settings
+override `.env`. Emails appear in Mailpit at http://localhost:8025 (PMS stack).
+
+### Real emails on this computer
+
+By default every email the hub sends goes to Mailpit, so nobody gets a test email by mistake. To send
+real emails (for example to test an invitation on your own phone), add your mail server to `.env`:
+
+```dotenv
+DOCKER_MAIL_HOST=smtp.example.com
+DOCKER_MAIL_PORT=587
+DOCKER_MAIL_SCHEME=null
+DOCKER_MAIL_USERNAME=you@example.com
+DOCKER_MAIL_PASSWORD='your-smtp-password'
+```
+
+Use `DOCKER_MAIL_PORT=465` with `DOCKER_MAIL_SCHEME=smtps` if your provider asks for SSL. Keep the
+password in single quotes. `MAIL_FROM_ADDRESS` must be an address that server may send from. Then
+run `docker compose up -d` (app, queue and scheduler restart). Remove the lines and run it again to go
+back to Mailpit. While they are set, every hub email reaches a real inbox, including emails to
+people imported from PMS. Anysio PMS itself still sends to Mailpit.
+
+## Local setup (XAMPP, old)
 
     composer install
     npm install && npm run build
@@ -38,7 +81,7 @@ Point a local site (for example `https://anysio-hub.local`) at `public/`, set `A
 
 ## Connect Anysio PMS
 
-    php artisan hub:product-client pms --url=https://anysio.local
+    php artisan hub:product-client pms --url=https://anysio-pms.local
 
 It prints the `HUB_URL`, `HUB_CLIENT_ID`, `HUB_CLIENT_SECRET` and `HUB_WEBHOOK_SECRET` lines for
 the PMS `.env`. Run it again to rotate the secrets. See `docs/hub/switch-to-hub.md` in the PMS repo.
@@ -51,10 +94,48 @@ Set `PMS_DB_*` in `.env` to the PMS database (read only), then:
     php artisan hub:import-pms              # copies, keeping the same ids and password hashes
 
 It copies login users (admins, staff, and tenants/owners who agreed to the terms), terms and
-privacy documents with consents, companies and members, packages as plans, subscriptions and
-subscription invoices, then writes `users.hub_user_id` in PMS. It is safe to run again: rows are
-updated by id, and an existing hub account with the same email is linked, not duplicated.
+privacy documents with consents, companies and members, packages as plans, subscriptions,
+subscription invoices and their payments, then writes `users.hub_user_id` in PMS. It is safe to run
+again: rows are updated by id, and an existing hub account with the same email is linked, not duplicated.
+
+Payments: what PMS already settled becomes an approved payment (paid invoices keep their real payment
+date and are never billed again). A receipt still waiting for review in PMS on an unpaid invoice becomes
+a pending payment under **Admin -> Payments**; its file is copied from `PMS_STORAGE_PATH` (the PMS
+`storage/app/private` folder; Docker mounts `../Anysio/storage/app/private`, or set `PMS_STORAGE_DIR`).
+Receipts on invoices that are already paid are left out. Running again never undoes what the hub did
+since: a renewal, a paid invoice or a reviewed payment stays as it is.
 Passkeys are not copied (they belong to the PMS address); people add them again on the hub.
+
+Then send the invoices to PMS once, so customers see them there (later changes are sent by themselves):
+
+    php artisan hub:push-invoices pms
+
+## Subscription invoices
+
+Buttons, form fields, modals, dropdowns and table headers come from the shared package **anysio/ui**
+(folder `../anysio-ui`, beside this project), the same files Anysio PMS uses. Change them there, not here;
+its README says how. Docker mounts the folder and Composer links it into `vendor/anysio/ui`.
+
+The hub is for Anysio platform admins. **Admin -> Invoices** is the same page as **Billing -> Invoices** in
+Anysio PMS, for every account's subscription invoices: the same table (documents, user details, period, due
+date, amounts, status, actions, remarks), the same invoice and receipt preview with **Print**, **View Payment
+Proof**, **Record Payment** (amount, payment date, method and reference as in PMS; when the customer sent a
+proof, confirming approves it), **Void** with a reason, and **View Statement**. **Reject Proof** is hub only,
+so a wrong proof never waits forever. Voiding a paid invoice keeps the payments and their receipts and does
+not shorten the subscription: the hub has no wallet, so a refund is arranged by hand.
+
+Customers pay in the product. Each invoice change is sent to the product as an `invoice.updated` webhook
+(invoice plus its payments), and the product keeps a copy. A receipt uploaded in the product is sent to
+`POST /api/v1/accounts/{user}/invoices/{invoice}/payments` (product token, `accounts` scope; fields `id`,
+`reference`, `proof`) and waits under **Admin -> Payments**. Approving it renews the subscription, which the
+product hears through `subscription.updated`.
+
+Invoices and receipts print with the product's own layouts. PMS sends the active **Invoice** and **Receipt**
+templates of admin@anysio.com, with the company details it prints, to `PUT /api/v1/document-templates`
+(product token, `accounts` scope) each time one is saved or activated; run `php artisan hub:push-templates`
+in PMS to send them by hand. Every version is kept: an invoice keeps the layout it was issued with, and a
+receipt the one in use when the payment was approved. Without templates the hub shows its own plain invoice
+and receipt.
 
 ## Background work (required in production)
 

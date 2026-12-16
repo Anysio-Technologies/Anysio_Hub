@@ -30,6 +30,8 @@ place; never guess. Leave a field empty if the document doesn't show it.
 - registration_number_old: the old company or business number, such as "1501234-A" or "SA0123456-X". Empty if none is printed.
 - registered_address: the registered office address (Alamat Pejabat Berdaftar), as printed, lines joined with ", ".
 - business_address: the business address (Alamat Perniagaan / Alamat Utama Perniagaan), as printed, lines joined with ", ".
+- registered_postcode, business_postcode: only when the postcode is printed on its own row (Postcode / Poskod) apart from
+  that address: copy it here and leave it out of the address. Empty when the postcode is already inside the address.
 - is_ssm_document: false if this is not an SSM document at all.
 - confidence: "low" if a character in the name or either number could be read another way. Otherwise "high".
 TEXT;
@@ -42,10 +44,12 @@ TEXT;
             'registration_number_old' => ['type' => 'string'],
             'registered_address' => ['type' => 'string'],
             'business_address' => ['type' => 'string'],
+            'registered_postcode' => ['type' => 'string'],
+            'business_postcode' => ['type' => 'string'],
             'is_ssm_document' => ['type' => 'boolean'],
             'confidence' => ['type' => 'string', 'enum' => ['high', 'low']],
         ],
-        'required' => ['company_name', 'registration_number_new', 'registration_number_old', 'registered_address', 'business_address', 'is_ssm_document', 'confidence'],
+        'required' => ['company_name', 'registration_number_new', 'registration_number_old', 'registered_address', 'business_address', 'registered_postcode', 'business_postcode', 'is_ssm_document', 'confidence'],
         'additionalProperties' => false,
     ];
 

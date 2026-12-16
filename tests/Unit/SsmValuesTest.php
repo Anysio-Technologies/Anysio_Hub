@@ -48,4 +48,22 @@ class SsmValuesTest extends TestCase
         // An old business with only the old number is fine.
         $this->assertSame([], SsmValues::fill($this->printed(['registration_number_new' => '', 'registration_number_old' => 'SA0123456-X']))['unsure']);
     }
+
+    public function test_a_postcode_printed_on_its_own_row_goes_before_the_town(): void
+    {
+        $this->assertSame('FLOOR, VILLA PUTRA CONDOMINIUM, JLN TUN ISMAIL, 50480 KUALA LUMPUR, WILAYAH PERSEKUTUAN',
+            SsmValues::address('FLOOR, VILLA PUTRA CONDOMINIUM, JLN TUN ISMAIL, KUALA LUMPUR, WILAYAH PERSEKUTUAN', '50480'));
+        // Already in the address, or not a postcode: the address stays as printed (without a trailing full stop).
+        $this->assertSame('NO 79 JLN BSE 4/25, 42700, BANTING, SELANGOR', SsmValues::address('NO 79 JLN BSE 4/25, 42700, BANTING, SELANGOR.', '42700'));
+        $this->assertSame('NO 1, KAMPAR', SsmValues::address('NO 1, KAMPAR', '[?]'));
+
+        $fill = SsmValues::fill($this->printed(['registered_address' => 'Level 5, Jalan Ampang, Kuala Lumpur, Wilayah Persekutuan', 'registered_postcode' => '50450']));
+        $this->assertSame('Level 5, Jalan Ampang, 50450 Kuala Lumpur, Wilayah Persekutuan', $fill['address']);
+    }
+
+    public function test_masked_values_are_listed_as_unsure(): void
+    {
+        $fill = SsmValues::fill($this->printed(['company_name' => 'XXXX XXXX XXXXXXXX', 'business_address' => '1, ******** ****, 60000 KUALA LUMPUR']));
+        $this->assertSame(['name', 'address'], $fill['unsure']);
+    }
 }

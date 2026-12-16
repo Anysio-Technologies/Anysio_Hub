@@ -18,10 +18,11 @@ class SsmValues
         $new = self::newNumber($printed['registration_number_new'] ?? '');
         $old = self::oldNumber($printed['registration_number_old'] ?? '');
         // Invoices show where the company does business; the registered office is often the company secretary's.
-        $address = self::clean($printed['business_address'] ?? '') ?: self::clean($printed['registered_address'] ?? '');
+        $address = self::address($printed['business_address'] ?? '', $printed['business_postcode'] ?? '')
+            ?: self::address($printed['registered_address'] ?? '', $printed['registered_postcode'] ?? '');
 
         $unsure = [];
-        if ($name === '' || str_contains($name, '[?]')) {
+        if ($name === '' || self::unclear($name)) {
             $unsure[] = 'name';
         }
         if ($new === '' ? $old === '' : ! self::validNewNumber($new)) {
@@ -30,7 +31,7 @@ class SsmValues
         if ($old !== '' && ! self::validOldNumber($old)) {
             $unsure[] = 'ssm_old_number';
         }
-        if (str_contains($address, '[?]')) {
+        if (self::unclear($address)) {
             $unsure[] = 'address';
         }
 
@@ -78,6 +79,32 @@ class SsmValues
     public static function validOldNumber(string $value): bool
     {
         return (bool) preg_match('/^[A-Z]{0,3}\d{3,10}-[A-Z]$/', $value);
+    }
+
+    /**
+     * The address with its postcode. SSM profiles print the postcode on its own row, below "town, state":
+     * it goes before the town, as on a letter ("..., 50480 KUALA LUMPUR, WILAYAH PERSEKUTUAN").
+     */
+    public static function address(string $address, string $postcode = ''): string
+    {
+        $address = rtrim(self::clean($address), ' .,');
+        $postcode = self::clean($postcode);
+        if ($address === '' || ! preg_match('/^\d{5}$/', $postcode) || str_contains($address, $postcode)) {
+            return $address;
+        }
+        $parts = array_map('trim', explode(',', $address));
+        if (count($parts) < 2) {
+            return $address.', '.$postcode;
+        }
+        $parts[count($parts) - 2] = $postcode.' '.$parts[count($parts) - 2];
+
+        return implode(', ', $parts);
+    }
+
+    /** A value with a character that could not be read ([?]) or that the document masks (*** or XXXX). */
+    private static function unclear(string $value): bool
+    {
+        return str_contains($value, '[?]') || str_contains($value, '**') || (bool) preg_match('/^[X\s\-()]{4,}$/', $value);
     }
 
     private static function clean(string $value): string

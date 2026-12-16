@@ -74,7 +74,7 @@ TEXT;
         try {
             $message = $this->client()->messages->create(
                 model: config('services.anthropic.receipt_model'),
-                maxTokens: 4000,
+                maxTokens: 16000, // Haiku 5.5 thinks by default; room so a long receipt is not cut off (only used tokens are billed)
                 messages: [['role' => 'user', 'content' => [
                     ['type' => $type === 'application/pdf' ? 'document' : 'image', 'source' => [
                         'type' => 'base64', 'media_type' => $type, 'data' => base64_encode($contents),

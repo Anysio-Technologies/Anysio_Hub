@@ -9,6 +9,10 @@ return [
 
     'invoice_prefix' => env('HUB_INVOICE_PREFIX', 'SUB'),
 
+    // WhatsApp number (country code, digits only). "Book a demo" opens a chat with it for products
+    // that have no self-service demo (see product_pages.*.demo).
+    'whatsapp' => env('HUB_WHATSAPP', '601110880912'),
+
     // PMS storage/app/private folder. `hub:import-pms` copies receipts still waiting for review from here.
     'pms_storage_path' => env('PMS_STORAGE_PATH'),
 

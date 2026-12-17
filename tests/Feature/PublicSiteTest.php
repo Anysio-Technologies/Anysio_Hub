@@ -73,4 +73,39 @@ class PublicSiteTest extends TestCase
         $this->post(route('demo.start'), ['product' => 'pms'])->assertSessionHasErrors('role');
         $this->post(route('demo.start'), ['product' => 'social', 'role' => 'owner'])->assertSessionHasErrors('product');
     }
+
+    public function test_home_page_in_each_language(): void
+    {
+        Product::create(['key' => 'pms', 'name' => 'Anysio PMS', 'status' => 'live']);
+
+        // English by default, with the language menu and links to the other languages.
+        $this->get('/')->assertOk()->assertSee('<html lang="en">', false)
+            ->assertSee('Technology that solves it for')
+            ->assertSee('hreflang="ms"', false)->assertSee('Bahasa Melayu')->assertSee('中文');
+
+        // The browser's language is used when nothing was chosen.
+        $this->withHeader('Accept-Language', 'zh-CN,zh;q=0.9')->get('/')->assertOk()
+            ->assertSee('<html lang="zh-CN">', false)->assertSee('用科技，为')->assertSee('预约演示');
+
+        $this->flushHeaders();
+
+        // Unknown languages fall back to English.
+        $this->get('/?lang=xx')->assertOk()->assertSee('<html lang="en">', false);
+
+        // ?lang= switches and is remembered in a cookie.
+        $this->get('/?lang=ms')->assertOk()->assertSee('<html lang="ms">', false)
+            ->assertSee('Teknologi yang menyelesaikannya untuk')->assertSee('Tempah demo')->assertSee('Kurang sesuai?')
+            ->assertDontSee('Book a demo')->assertCookie('locale', 'ms');
+        $this->withCookie('locale', 'ms')->get('/')->assertSee('Tempah demo');
+    }
+
+    public function test_every_translation_has_the_english_keys(): void
+    {
+        $en = array_keys(json_decode(file_get_contents(lang_path('ms.json')), true));
+
+        $this->assertSame($en, array_keys(json_decode(file_get_contents(lang_path('zh_CN.json')), true)));
+        foreach (['ms', 'zh_CN'] as $locale) {
+            $this->assertCount(5, trans('site.hero.words', [], $locale), $locale);
+        }
+    }
 }

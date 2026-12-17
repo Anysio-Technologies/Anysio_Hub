@@ -9,6 +9,10 @@ return [
 
     'invoice_prefix' => env('HUB_INVOICE_PREFIX', 'SUB'),
 
+    // Languages people can choose, each shown in its own name. English is the default and fallback.
+    // See docs/design/localization.md.
+    'locales' => ['en' => 'English', 'ms' => 'Bahasa Melayu', 'zh_CN' => '中文'],
+
     // WhatsApp number (country code, digits only). "Book a demo" opens a chat with it for products
     // that have no self-service demo (see product_pages.*.demo).
     'whatsapp' => env('HUB_WHATSAPP', '601110880912'),

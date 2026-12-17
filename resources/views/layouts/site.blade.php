@@ -4,17 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('title', 'Anysio Technologies · Any Solution IO')</title>
-<meta name="description" content="@yield('description', 'Anysio Technologies (Any Solution IO) uses technology to build simple, dependable solutions for every person and business that needs one, starting with Anysio PMS and Anysio Social.')">
+<meta name="description" content="@yield('description', __('Anysio Technologies (Any Solution IO) uses technology to build simple, dependable solutions for every person and business that needs one, starting with Anysio PMS and Anysio Social.'))">
+@hasSection('translated')
+{{-- This page exists in every language: tell search engines where each one is. --}}
+@foreach (config('hub.locales') as $code => $name)
+<link rel="alternate" hreflang="{{ $code === 'zh_CN' ? 'zh-Hans' : $code }}" href="{{ $code === 'en' ? url()->current() : url()->current().'?lang='.$code }}">
+@endforeach
+<link rel="alternate" hreflang="x-default" href="{{ url()->current() }}">
+@endif
 <link rel="icon" type="image/png" href="{{ asset('image/anysio_logo.png') }}">
 <link rel="preconnect" href="https://fonts.bunny.net">
 <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" />
+@if (app()->getLocale() === 'zh_CN')
+<link href="https://fonts.bunny.net/css?family=noto-sans-sc:400,500,700,800&display=swap" rel="stylesheet" />
+@endif
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 <style>
-body{margin:0;background:#f3f4f6;font-family:Figtree,ui-sans-serif,system-ui,sans-serif}
+body{margin:0;background:#f3f4f6;font-family:Figtree,'Noto Sans SC',ui-sans-serif,system-ui,sans-serif}
 a{color:#4f46e5}a:hover{color:#312e81}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @@media (max-width:900px){.hn{display:none!important}}
 @@media (max-width:560px){.hn2{display:none!important}}
+.lang{position:relative}
+.lang summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:6px;cursor:pointer;color:#374151;font-size:14px;font-weight:600;transition:background .2s,color .2s}
+.lang summary::-webkit-details-marker{display:none}
+.lang summary:hover,.lang[open] summary{background:#eef2ff;color:#3730a3}
+.lang summary:focus-visible{outline:2px solid #6366f1;outline-offset:3px}
+.lang ul{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:190px;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 20px 40px -16px rgba(15,23,42,.35);animation:pop .18s ease-out}
+.lang a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:0 12px;border-radius:8px;color:#1e293b;font-size:15px;font-weight:500;text-decoration:none}
+.lang a:hover{background:#eef2ff;color:#3730a3}
+.lang a[aria-current]{color:#4338ca;font-weight:700}
+@@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .nav{color:#374151;text-decoration:none;transition:color .2s}.nav:hover{color:#4f46e5}
 .btn{transition:transform .2s,box-shadow .2s,background .2s}.btn:hover{background:#4338ca!important;color:#fff!important;transform:translateY(-2px);box-shadow:0 12px 28px -10px rgba(79,70,229,.6)}
 .ghost{transition:background .2s,border-color .2s}.ghost:hover{background:#eef2ff!important;border-color:#818cf8!important}
@@ -93,23 +113,32 @@ document.addEventListener('DOMContentLoaded', function () {
 </head>
 <body class="antialiased">
 @php($home = request()->routeIs('welcome') ? '' : route('welcome'))
-<div style="min-height:100vh;background:#f3f4f6;font-family:Figtree,sans-serif;color:#111827;overflow-x:hidden">
+<div style="min-height:100vh;background:#f3f4f6;font-family:Figtree,'Noto Sans SC',sans-serif;color:#111827;overflow-x:hidden">
 
 <header style="position:sticky;top:0;z-index:20;background:rgba(255,255,255,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #e5e7eb">
 <div style="max-width:1200px;margin:0 auto;padding:10px clamp(16px,4vw,32px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
-<a href="{{ route('welcome') }}" aria-label="Anysio Technologies home" style="display:block;width:100px"><img src="{{ asset('image/anysio_logo.png') }}" alt="Anysio" style="display:block;width:100px;height:60px;object-fit:cover"></a>
-<nav aria-label="Main" style="display:flex;flex-wrap:wrap;align-items:center;gap:clamp(12px,2.6vw,28px);font-size:15px;font-weight:500">
-<a class="nav hn" href="{{ $home }}#name" style="display:inline-flex;align-items:center;min-height:44px">Our name</a>
-<a class="nav hn" href="{{ $home }}#vision" style="display:inline-flex;align-items:center;min-height:44px">Vision &amp; mission</a>
-<a class="nav hn" href="{{ $home }}#approach" style="display:inline-flex;align-items:center;min-height:44px">How we work</a>
-<a class="nav hn" href="{{ $home }}#products" style="display:inline-flex;align-items:center;min-height:44px">Solutions</a>
-<a class="ghost hn2" href="{{ route('demo.create') }}" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:6px;border:1px solid #c7d2fe;background:#fff;color:#3730a3;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap">Book a demo</a>
+<a href="{{ route('welcome') }}" aria-label="{{ __('Anysio Technologies home') }}" style="display:block;width:100px"><img src="{{ asset('image/anysio_logo.png') }}" alt="Anysio" style="display:block;width:100px;height:60px;object-fit:cover"></a>
+<nav aria-label="{{ __('Main') }}" style="display:flex;flex-wrap:wrap;align-items:center;gap:clamp(12px,2.6vw,28px);font-size:15px;font-weight:500">
+<a class="nav hn" href="{{ $home }}#name" style="display:inline-flex;align-items:center;min-height:44px">{{ __('Our name') }}</a>
+<a class="nav hn" href="{{ $home }}#vision" style="display:inline-flex;align-items:center;min-height:44px">{{ __('Vision & mission') }}</a>
+<a class="nav hn" href="{{ $home }}#approach" style="display:inline-flex;align-items:center;min-height:44px">{{ __('How we work') }}</a>
+<a class="nav hn" href="{{ $home }}#products" style="display:inline-flex;align-items:center;min-height:44px">{{ __('Solutions') }}</a>
+<a class="ghost hn2" href="{{ route('demo.create') }}" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:6px;border:1px solid #c7d2fe;background:#fff;color:#3730a3;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap">{{ __('Book a demo') }}</a>
 @auth
-<a class="btn" href="{{ route('dashboard') }}" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:6px;background:#4f46e5;color:#fff;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none">My products</a>
+<a class="btn" href="{{ route('dashboard') }}" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:6px;background:#4f46e5;color:#fff;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none">{{ __('My products') }}</a>
 @else
-<a href="{{ route('login') }}" style="display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none">Sign in</a>
-<a class="btn" href="{{ route('register') }}" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:6px;background:#4f46e5;color:#fff;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap">Create account</a>
+<a href="{{ route('login') }}" style="display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none">{{ __('Sign in') }}</a>
+<a class="btn" href="{{ route('register') }}" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:6px;background:#4f46e5;color:#fff;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap">{{ __('Create account') }}</a>
 @endauth
+@php($short = ['en' => 'EN', 'ms' => 'BM', 'zh_CN' => '中文'])
+<details class="lang" x-data x-on:click.outside="$el.removeAttribute('open')" x-on:keydown.escape="$el.removeAttribute('open')">
+<summary aria-label="{{ __('Language') }}: {{ config('hub.locales')[app()->getLocale()] }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>{{ $short[app()->getLocale()] ?? strtoupper(app()->getLocale()) }}<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+<ul>
+@foreach (config('hub.locales') as $code => $name)
+<li><a href="{{ request()->fullUrlWithQuery(['lang' => $code]) }}" lang="{{ str_replace('_', '-', $code) }}" @if (app()->getLocale() === $code) aria-current="true" @endif>{{ $name }}@if (app()->getLocale() === $code)<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>@endif</a></li>
+@endforeach
+</ul>
+</details>
 </nav>
 </div>
 </header>
@@ -121,7 +150,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <footer style="background:#fff;border-top:1px solid #e5e7eb">
 <div style="max-width:1200px;margin:0 auto;padding:24px clamp(16px,4vw,32px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;font-size:14px;color:#4b5563">
 <span>&copy; {{ date('Y') }} Anysio Technologies · Any Solution IO</span>
-<span style="display:flex;gap:22px"><a class="nav" href="{{ $home }}#products" style="display:inline-flex;align-items:center;min-height:44px">Products</a>@guest<a class="nav" href="{{ route('login') }}" style="display:inline-flex;align-items:center;min-height:44px">Sign in</a>@endguest</span>
+<span style="display:flex;gap:22px"><a class="nav" href="{{ $home }}#products" style="display:inline-flex;align-items:center;min-height:44px">{{ __('Products') }}</a>@guest<a class="nav" href="{{ route('login') }}" style="display:inline-flex;align-items:center;min-height:44px">{{ __('Sign in') }}</a>@endguest</span>
 </div>
 </footer>
 </div>

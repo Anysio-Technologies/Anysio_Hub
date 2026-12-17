@@ -45,7 +45,9 @@ class SendProductWebhook implements ShouldQueue
             'data' => $this->data,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
+        // A named user agent: the server firewall refuses Laravel's default "GuzzleHttp" one.
         Http::timeout(10)
+            ->withUserAgent('AnysioHub/1.0')
             ->withBody($body, 'application/json')
             ->withHeaders([WebhookSigner::HEADER => $signer->sign($body, $product->webhook_secret)])
             ->post($product->webhook_url)

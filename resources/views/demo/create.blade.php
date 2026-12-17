@@ -30,29 +30,58 @@
 </ol>
 </div>
 
+<style>
+.pick{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .5s cubic-bezier(.4,0,.2,1),opacity .3s ease,margin .5s cubic-bezier(.4,0,.2,1),transform .5s cubic-bezier(.4,0,.2,1)}
+.pick>div{overflow:hidden;min-height:0;padding:6px;margin:-6px}
+.pick.gone{grid-template-rows:0fr;opacity:0;margin-top:-12px;transform:translateY(-6px) scale(.97);pointer-events:none}
+.opt{position:relative;display:flex;align-items:center;gap:14px;min-height:68px;box-sizing:border-box;padding:14px 18px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;transition:border-color .25s,background .25s,box-shadow .25s,transform .25s}
+.opt:hover{border-color:#c7d2fe;transform:translateY(-2px);box-shadow:0 14px 28px -18px rgba(79,70,229,.45)}
+.opt.on{border-color:transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#6366f1,#22d3ee) border-box;border:1.5px solid transparent;box-shadow:0 18px 36px -22px rgba(79,70,229,.55);cursor:default;transform:none}
+.opt.on:hover{transform:none}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt:has(input:focus-visible){outline:2px solid #4f46e5;outline-offset:3px}
+.tick{flex:none;display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:50%;border:2px solid #d1d5db;color:transparent;transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+.opt:hover .tick{border-color:#a5b4fc}
+.opt.on .tick{border-color:transparent;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;transform:scale(1.08);box-shadow:0 6px 14px -6px rgba(79,70,229,.8)}
+.chg{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 4px 0 2px;border:0;background:none;color:#4f46e5;font:700 12px Figtree,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:pointer;border-radius:6px}
+.chg svg{transition:transform .2s}
+.chg:hover{color:#3730a3}.chg:hover svg{transform:translateX(-3px)}
+.chg:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
+.step-a{transition:opacity .4s ease .25s,transform .4s ease .25s}.step-s{opacity:0;transform:translateY(12px)}.step-e{opacity:1;transform:none}
+@@media (prefers-reduced-motion:reduce){.pick,.opt,.tick,.step-a{transition:none}}
+</style>
 <div class="up d3" x-data="{ product: @js(old('product', $selected)) }" style="position:relative;display:flex;flex-direction:column;gap:22px;padding:clamp(24px,4vw,40px);border-radius:20px;background:#fff;border:1px solid #e5e7eb;box-shadow:0 30px 60px -30px rgba(79,70,229,.45)">
-<fieldset style="margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:12px">
-<legend style="{{ $lab }};margin-bottom:12px">1 · Choose a product</legend>
+<fieldset style="margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:12px;min-width:0">
+<legend class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Choose a product</legend>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin-bottom:2px">
+<p style="{{ $lab }}" x-text="product ? '1 · Your choice' : '1 · Choose a product'">1 · Choose a product</p>
+<span x-show="product" x-transition.opacity.duration.300ms @if (! old('product', $selected)) style="display:none" @endif><button type="button" class="chg" x-on:click="product = null"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>Choose another product</button></span>
+</div>
 @foreach ($options as $option)
-<label class="card" x-bind:style="product === @js($option['key']) ? 'border-color:#4f46e5;background:#eef2ff;box-shadow:0 0 0 1px #4f46e5' : ''" style="display:flex;align-items:center;gap:14px;min-height:56px;box-sizing:border-box;padding:14px 16px;border:1px solid #d1d5db;border-radius:12px;background:#fff;cursor:pointer">
-<input type="radio" name="product_choice" value="{{ $option['key'] }}" x-model="product" style="width:18px;height:18px;margin:0;flex:none;accent-color:#4f46e5">
-<span style="display:flex;flex-direction:column;gap:2px;flex:1">
+<div x-bind:class="{ gone: product && product !== @js($option['key']) }" @class(['pick', 'gone' => old('product', $selected) && old('product', $selected) !== $option['key']])>
+<div>
+<label x-bind:class="{ on: product === @js($option['key']) }" @class(['opt', 'on' => old('product', $selected) === $option['key']])>
+<input type="radio" name="product_choice" value="{{ $option['key'] }}" x-model="product">
+<span class="tick"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span>
+<span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0">
 <span style="font-size:17px;font-weight:700;color:#1e293b">{{ $option['name'] }}</span>
 @if ($option['tagline'])<span style="font-size:14px;color:#4b5563">{{ $option['tagline'] }}</span>@endif
 </span>
 @if ($option['demo'] && $option['live'])
-<span style="flex:none;padding:4px 10px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Try it yourself</span>
+<span style="flex:none;padding:4px 10px;border-radius:999px;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap">Try it yourself</span>
 @elseif (! $option['live'])
 <x-ui.badge status="coming_soon" />
 @endif
 </label>
+</div>
+</div>
 @endforeach
 </fieldset>
 
-<div style="height:1px;background:#e5e7eb"></div>
+<p x-show="! product" style="@if (old('product', $selected))display:none;@endif margin:0;font-size:14px;color:#6b7280">Pick one above to see how to book your demo.</p>
 
 @foreach ($options as $option)
-<div x-show="product === @js($option['key'])" @if ($option['key'] !== old('product', $selected)) style="display:none" @endif>
+<div x-show="product === @js($option['key'])" x-transition:enter="step-a" x-transition:enter-start="step-s" x-transition:enter-end="step-e" style="border-top:1px solid #e5e7eb;padding-top:22px;@if ($option['key'] !== old('product', $selected))display:none @endif">
 @if ($option['demo'] && $option['live'])
 {{-- Self-service: register on the demo site. --}}
 <form method="POST" action="{{ route('demo.start') }}" x-data="{ sending: false }" x-on:submit="sending = true" style="display:flex;flex-direction:column;gap:14px">

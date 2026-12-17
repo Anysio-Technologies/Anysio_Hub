@@ -40,7 +40,8 @@ class DemoController extends Controller
 
         return view('demo.create', [
             'options' => $options,
-            'selected' => $options->contains('key', $selected) ? $selected : $options->first()['key'],
+            // Nothing picked yet unless a link chose a product (?product=pms).
+            'selected' => $options->contains('key', $selected) ? $selected : null,
         ]);
     }
 

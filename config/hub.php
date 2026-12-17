@@ -36,6 +36,13 @@ return [
         ],
     ],
 
+    // Add-ons an admin can switch on per subscription; the keys are sent to the product as features.
+    'product_features' => [
+        'pms' => [
+            'smart_scan' => 'Smart Scan (read meter photos)',
+        ],
+    ],
+
     // What each product's own sign-up form asks for, shown where people choose a product. Optional.
     'sign_up_asks' => [
         'pms' => [

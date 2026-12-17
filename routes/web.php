@@ -29,6 +29,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('admin')->name('admin.')->middleware(EnsurePlatformAdmin::class)->group(function () {
         Route::get('users', [Admin\UserController::class, 'index'])->name('users.index');
+        Route::get('users/create', [Admin\UserController::class, 'create'])->name('users.create');
+        Route::post('users', [Admin\UserController::class, 'store'])->name('users.store');
         Route::get('users/{user}', [Admin\UserController::class, 'show'])->name('users.show');
         Route::patch('users/{user}', [Admin\UserController::class, 'update'])->name('users.update');
         Route::post('users/{user}/password-link', [Admin\UserController::class, 'sendPasswordLink'])->name('users.password-link');

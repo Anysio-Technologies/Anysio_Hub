@@ -57,6 +57,10 @@ x-hub-app: &hub-app
 services:
   app:
     <<: *hub-app
+    # Gives storage/ and bootstrap/cache back to www-data (Apache's user) on every start, then starts Apache.
+    # The script is read from the project folder, so changing it needs a restart, not a rebuild.
+    entrypoint: ["sh", "/var/www/html/docker/app/entrypoint.sh"]
+    command: ["apache2-foreground"]
     ports:
       - "127.0.0.1:${HUB_HTTPS_PORT:-8443}:443"
     networks:
@@ -68,11 +72,14 @@ services:
   queue:
     <<: *hub-app
     command: php artisan queue:work --tries=6 --sleep=3
+    # Same user as Apache, so cache and log files it creates stay writable for the website.
+    user: www-data
 
   # Runs subscriptions:renew and other scheduled tasks.
   scheduler:
     <<: *hub-app
     command: php artisan schedule:work
+    user: www-data
 
   mysql:
     image: ${HUB_DB_IMAGE:-mariadb:10.11}

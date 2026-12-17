@@ -31,3 +31,7 @@ Thumbs.db
 .env.bak*
 .rnd
 nul
+
+# Local deploy bundles
+/vendor.zip
+/public/build.zip

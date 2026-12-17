@@ -17,7 +17,7 @@
             <div class="flex">
                 <a href="{{ route('dashboard') }}" class="shrink-0 flex items-center gap-2">
                     <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
-                    <span class="hidden sm:block text-sm font-bold uppercase tracking-wider text-slate-900">Anysio</span>
+                    <span class="text-[10px] font-semibold uppercase tracking-widest text-indigo-600">Hub</span>
                 </a>
 
                 <div class="hidden space-x-8 lg:-my-px lg:ms-10 lg:flex">

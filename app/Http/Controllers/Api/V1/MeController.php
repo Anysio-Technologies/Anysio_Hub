@@ -22,6 +22,7 @@ class MeController extends Controller
             'user' => AccountPayload::user($user),
             'subscription' => $subscription ? AccountPayload::subscription($subscription) : null,
             'organisation' => $organisation ? AccountPayload::organisation($organisation) : null,
+            'products' => AccountPayload::products($user, $product),
         ]);
     }
 }

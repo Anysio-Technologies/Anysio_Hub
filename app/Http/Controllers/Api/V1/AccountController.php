@@ -89,9 +89,9 @@ class AccountController extends Controller
         ], 201);
     }
 
-    public function show(User $user): JsonResponse
+    public function show(Request $request, User $user): JsonResponse
     {
-        return response()->json(['user' => AccountPayload::user($user)]);
+        return response()->json(['user' => AccountPayload::user($user), 'products' => AccountPayload::products($user, $request->attributes->get('product'))]);
     }
 
     public function subscription(Request $request, User $user): JsonResponse

@@ -281,6 +281,7 @@ class ImportPms extends Command
                 'end_date' => $m->end_date ? Carbon::parse($m->end_date)->toDateString() : null,
                 'discount_rate' => max(0, min(100, (int) $m->discount_rate)),
                 'extra_quantity' => max(0, (int) $m->extra_lease),
+                'features' => json_encode(! empty($m->smart_scan) ? ['smart_scan'] : []),
                 'created_at' => $m->created_at,
                 'updated_at' => $m->updated_at,
             ])->values();

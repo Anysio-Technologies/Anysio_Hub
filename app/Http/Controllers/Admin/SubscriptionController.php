@@ -31,6 +31,7 @@ class SubscriptionController extends Controller
             'subscription' => $subscription->load(['user', 'product', 'invoices.payments']),
             'plans' => Plan::where('product_id', $subscription->product_id)->orderBy('name')->get(),
             'roles' => config('hub.product_roles.'.$subscription->product->key, []),
+            'features' => config('hub.product_features.'.$subscription->product->key, []),
         ]);
     }
 
@@ -44,7 +45,10 @@ class SubscriptionController extends Controller
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'discount_rate' => ['required', 'integer', 'min:0', 'max:100'],
             'extra_quantity' => ['required', 'integer', 'min:0', 'max:100000'],
+            'features' => ['array'],
+            'features.*' => [Rule::in(array_keys(config('hub.product_features.'.$subscription->product->key, [])))],
         ]);
+        $data['features'] = array_values(array_unique($data['features'] ?? []));
         $subscription->update($data);
 
         return back()->with('success', 'Subscription saved.');

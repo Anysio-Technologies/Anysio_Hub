@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Organisation;
+use App\Models\Product;
 use App\Models\Subscription;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
@@ -22,8 +23,29 @@ final class AccountPayload
             'email_verified_at' => $user->email_verified_at?->toIso8601String(),
             'status' => $user->status,
             'has_password' => $user->hasPassword(),
+            'is_platform_admin' => (bool) $user->is_platform_admin,
             'updated_at' => $user->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Products this person can open, so a product can list them under "Change Product".
+     * "current" marks the product asking. Anysio admins also get the Hub itself, where they manage everything.
+     */
+    public static function products(User $user, ?Product $current = null): array
+    {
+        $products = $user->launchableProducts()->map(fn (Product $product) => [
+            'key' => $product->key,
+            'name' => $product->name,
+            'url' => $product->launchUrl(),
+            'current' => $current?->is($product) ?? false,
+        ])->values()->all();
+
+        if ($user->is_platform_admin) {
+            $products[] = ['key' => 'hub', 'name' => 'Anysio Hub', 'url' => route('dashboard'), 'current' => false];
+        }
+
+        return $products;
     }
 
     public static function organisation(Organisation $organisation): array
@@ -62,6 +84,8 @@ final class AccountPayload
             'end_date' => $subscription->end_date?->toDateString(),
             'discount_rate' => $subscription->discount_rate,
             'extra_quantity' => $subscription->extra_quantity,
+            // null until an admin or the PMS import sets it, so a product keeps its own flag meanwhile.
+            'features' => $subscription->features === null ? null : array_values($subscription->features),
             'plan' => $plan ? [
                 'id' => $plan->id,
                 'ref_code' => $plan->ref_code,

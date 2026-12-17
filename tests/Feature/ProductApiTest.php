@@ -180,6 +180,42 @@ class ProductApiTest extends TestCase
         $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('user.email', $user->email);
     }
 
+    public function test_me_lists_the_products_the_person_can_open(): void
+    {
+        $user = User::factory()->create();
+        $user->grantProduct($this->product);
+        Product::create(['key' => 'draft', 'name' => 'Draft', 'status' => 'draft']);
+        Passport::actingAs($user);
+
+        $this->getJson('/api/v1/me')->assertOk()
+            ->assertJsonCount(1, 'products')
+            ->assertJsonPath('products.0.key', 'pms');
+    }
+
+    public function test_account_lookup_lists_the_products_the_person_can_open(): void
+    {
+        $user = User::factory()->create();
+        $user->grantProduct($this->product);
+        Passport::actingAsClient($this->client, ['accounts']);
+
+        $this->getJson('/api/v1/accounts/'.$user->id)->assertOk()
+            ->assertJsonPath('products.0.key', 'pms')
+            ->assertJsonPath('products.0.url', 'https://pms.test/auth/hub/redirect')
+            ->assertJsonPath('products.0.current', true)
+            ->assertJsonMissingPath('products.1');
+    }
+
+    public function test_admins_also_get_the_hub_in_their_product_list(): void
+    {
+        $admin = User::factory()->create(['is_platform_admin' => true]);
+        Passport::actingAsClient($this->client, ['accounts']);
+
+        $this->getJson('/api/v1/accounts/'.$admin->id)->assertOk()
+            ->assertJsonPath('products.0.key', 'pms')
+            ->assertJsonPath('products.1.key', 'hub')
+            ->assertJsonPath('products.1.url', route('dashboard'));
+    }
+
     public function test_account_changes_are_pushed_to_products_with_a_valid_signature(): void
     {
         $user = User::factory()->create();

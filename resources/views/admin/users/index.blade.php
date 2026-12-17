@@ -1,5 +1,9 @@
 <x-app-layout>
-    <x-ui.page-header title="Users" subtitle="Every Anysio account, across all products." />
+    <x-ui.page-header title="Users" subtitle="Every Anysio account, across all products.">
+        <x-slot name="actions">
+            <a href="{{ route('admin.users.create') }}" class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white hover:bg-indigo-700">Add user</a>
+        </x-slot>
+    </x-ui.page-header>
     <x-ui.search :action="route('admin.users.index')" :value="$search" :statuses="['' => 'All', 'active' => 'Active', 'inactive' => 'Inactive']" />
 
     <x-ui.table :headers="['Name', 'Email', 'Status', 'Email verified', 'Subscriptions', 'Joined']">

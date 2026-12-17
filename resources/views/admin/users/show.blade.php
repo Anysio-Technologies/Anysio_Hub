@@ -5,6 +5,13 @@
         </x-slot>
     </x-ui.page-header>
 
+    @if ($created = session('new_password'))
+        <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p class="font-semibold">Give these sign-in details to {{ $user->name }}. The password is shown only once.</p>
+            <p class="mt-1">Email: <span class="font-mono">{{ $created['email'] }}</span> · Password: <span class="font-mono">{{ $created['password'] }}</span></p>
+        </div>
+    @endif
+
     <div class="grid gap-6 lg:grid-cols-2">
         <x-ui.card title="Account">
             <x-form.form method="PATCH" :action="route('admin.users.update', $user)" :autofocus="false" class="space-y-4">
@@ -25,6 +32,11 @@
                         <option value="inactive" @selected(old('status', $user->status) === 'inactive')>Inactive (cannot sign in to any product)</option>
                     </select>
                 </div>
+                <label class="flex items-center gap-2 text-sm text-gray-700">
+                    <input type="hidden" name="email_verified" value="0">
+                    <x-form.checkbox name="email_verified" value="1" :checked="old('email_verified', $user->email_verified_at !== null)" />
+                    Email verified
+                </label>
                 <label class="flex items-center gap-2 text-sm text-gray-700">
                     <input type="hidden" name="is_platform_admin" value="0">
                     <x-form.checkbox name="is_platform_admin" value="1" :checked="old('is_platform_admin', $user->is_platform_admin)" />

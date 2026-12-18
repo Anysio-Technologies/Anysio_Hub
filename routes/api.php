@@ -16,6 +16,8 @@ Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
         Route::post('accounts/invite',[AccountController::class, 'invite'])->name('api.accounts.invite');
         Route::get('accounts/{user}', [AccountController::class, 'show'])->name('api.accounts.show');
         Route::get('accounts/{user}/subscription', [AccountController::class, 'subscription'])->name('api.accounts.subscription');
+        Route::get('accounts/{user}/plans', [AccountController::class, 'plans'])->name('api.accounts.plans');
+        Route::post('accounts/{user}/subscription/plan', [AccountController::class, 'choosePlan'])->middleware('throttle:20,1')->name('api.accounts.subscription.plan');
         Route::post('accounts/{user}/invoices/{invoice}/payments', [AccountController::class, 'submitPayment'])->middleware('throttle:20,1')->name('api.accounts.invoices.payments');
         Route::put('document-templates', [DocumentTemplateController::class, 'sync'])->middleware('throttle:20,1')->name('api.document-templates.sync');
         Route::get('organisations/{organisation}', [AccountController::class, 'organisation'])->name('api.organisations.show');

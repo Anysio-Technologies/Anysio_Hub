@@ -101,6 +101,46 @@ class AccountController extends Controller
         return response()->json(['subscription' => $subscription ? AccountPayload::subscription($subscription) : null]);
     }
 
+    /** The plans a demo customer can move to, and whether they may choose one now. */
+    public function plans(Request $request, User $user, SubscriptionService $billing): JsonResponse
+    {
+        $product = $request->attributes->get('product');
+        $subscription = $user->subscriptions()->where('product_id', $product->id)->first();
+
+        return response()->json([
+            'can_choose' => $billing->canChoosePlan($subscription),
+            'plans' => $billing->choosablePlans($product->id)->map(fn (Plan $plan) => [
+                'id' => $plan->id,
+                'ref_code' => $plan->ref_code,
+                'name' => $plan->name,
+                'price_mode' => $plan->price_mode,
+                'price' => $plan->price,
+                'commission_rate' => $plan->commission_rate,
+                'limits' => (object) ($plan->limits ?? []),
+            ])->all(),
+        ]);
+    }
+
+    /** A demo customer chose a plan. Returns the subscription and, for a paid plan, its first invoice. */
+    public function choosePlan(Request $request, User $user, SubscriptionService $billing): JsonResponse
+    {
+        $product = $request->attributes->get('product');
+        $data = $request->validate(['plan_id' => ['required', 'string']]);
+        $subscription = $user->subscriptions()->where('product_id', $product->id)->first();
+        $plan = Plan::where('product_id', $product->id)->find($data['plan_id']);
+        if (! $subscription || ! $plan) {
+            throw ValidationException::withMessages(['plan_id' => 'Please choose one of the packages shown.']);
+        }
+
+        $subscription = $billing->choosePlan($subscription, $plan);
+        $invoice = $subscription->invoices()->open()->latest()->first();
+
+        return response()->json([
+            'subscription' => AccountPayload::subscription($subscription->fresh()),
+            'invoice' => $invoice ? AccountPayload::invoice($invoice) : null,
+        ]);
+    }
+
     /**
      * A customer uploaded a payment receipt in the product. It waits here for a platform admin to review;
      * the product hears the outcome through the invoice.updated webhook.

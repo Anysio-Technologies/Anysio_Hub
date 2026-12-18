@@ -9,6 +9,7 @@ use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PlanController extends Controller
@@ -57,7 +58,11 @@ class PlanController extends Controller
             'limits.base_lease' => ['nullable', 'integer', 'min:0'],
             'limits.max_lease_limit' => ['nullable', 'integer', 'min:0'],
             'limits.extra_lease_price' => ['nullable', 'numeric', 'min:0'],
+            'is_demo' => ['boolean'],
         ]);
+        if ($request->boolean('is_demo') && ((float) $data['price'] > 0 || (float) $data['commission_rate'] > 0)) {
+            throw ValidationException::withMessages(['is_demo' => 'A demo plan must be free (price and commission 0).']);
+        }
 
         $limits = $data['limits'] ?? [];
         if (isset($limits['extra_lease_price'])) {
@@ -72,7 +77,8 @@ class PlanController extends Controller
             // Stored like PMS: 5% is saved as 500.
             'commission_rate' => (int) round($data['commission_rate'] * 100),
             'status' => $data['status'],
-            'limits' => array_map(fn ($v) => (int) $v, array_filter($limits, fn ($v) => $v !== null && $v !== '')),
+            'limits' => array_map(fn ($v) => (int) $v, array_filter($limits, fn ($v) => $v !== null && $v !== ''))
+                + ($request->boolean('is_demo') ? [Plan::LIMIT_DEMO => 1] : []),
         ];
     }
 }

@@ -10,11 +10,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # composer.json installs anysio/ui from ../anysio-ui (the shared component package), so put it there.
-      # The repository is private: ANYSIO_UI_TOKEN is a GitHub token that can read Anysio-Technologies/anysio-ui.
+      # ANYSIO_UI_TOKEN (a token that can read Anysio-Technologies/anysio-ui) is needed only while that repo is private.
       - uses: actions/checkout@v4
         with:
           repository: Anysio-Technologies/anysio-ui
-          token: ${{ secrets.ANYSIO_UI_TOKEN }}
+          token: ${{ secrets.ANYSIO_UI_TOKEN || github.token }}
           path: anysio-ui
       - run: mv anysio-ui ../anysio-ui
       - uses: shivammathur/setup-php@v2

@@ -42,6 +42,31 @@ a{color:#4f46e5}a:hover{color:#312e81}
 .wbtn{transition:transform .2s,box-shadow .2s}.wbtn:hover{transform:translateY(-2px);box-shadow:0 12px 28px -10px rgba(15,23,42,.45)}
 .btn:focus-visible,.ghost:focus-visible,.wbtn:focus-visible,.nav:focus-visible{outline:2px solid #6366f1;outline-offset:3px}
 
+[x-cloak]{display:none!important}
+.svc{position:relative}
+.svc-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;font:inherit;cursor:pointer}
+.svc-btn[aria-expanded=true]{color:#4f46e5}
+.svc-panel{position:absolute;left:50%;top:100%;z-index:30;width:min(380px,calc(100vw - 32px));padding-top:8px;transform:translateX(-50%)}
+@@media (max-width:640px){.svc{position:static}.svc-panel{left:16px;right:16px;width:auto;transform:none}}
+.svc-box{padding:10px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 24px 48px -18px rgba(15,23,42,.35)}
+.svc-label{margin:6px 10px 4px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6b7280}
+.svc-list{margin:0;padding:0;list-style:none}
+.svc-item{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:10px;color:#1e293b;text-decoration:none;transition:background .15s}
+.svc-item:hover,.svc-item:focus-visible{background:#eef2ff;color:#1e293b}
+.svc-item:focus-visible{outline:2px solid #6366f1;outline-offset:1px}
+.svc-icon{flex:none;display:inline-flex;width:36px;height:36px;align-items:center;justify-content:center;border-radius:10px;background:#4f46e5;color:#fff;font-weight:800;font-size:15px}
+.svc-icon-alt{background:#ecfeff;color:#0e7490;border:1px dashed #67e8f9}
+.svc-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.svc-name{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.svc-desc{font-size:13px;line-height:19px;font-weight:400;color:#4b5563}
+.svc-soon{padding:1px 8px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.svc-wa{margin-top:2px;font-size:12px;font-weight:600;color:#15803d}
+.svc-sep{height:1px;margin:8px 10px;background:#e5e7eb}
+.svc-note{display:flex;gap:8px;margin:6px 4px 8px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:12.5px;line-height:19px;color:#78350f}
+.svc-note svg{flex:none;margin-top:1px}
+.svc-all{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none}
+.svc-all:hover{background:#eef2ff}
+
 .blob{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none}
 .b1{animation:drift1 18s ease-in-out infinite}
 .b2{animation:drift2 22s ease-in-out infinite}
@@ -122,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <a class="nav hn" href="{{ $home }}#name" style="display:inline-flex;align-items:center;min-height:44px">{{ __('Our name') }}</a>
 <a class="nav hn" href="{{ $home }}#vision" style="display:inline-flex;align-items:center;min-height:44px">{{ __('Vision & mission') }}</a>
 <a class="nav hn" href="{{ $home }}#approach" style="display:inline-flex;align-items:center;min-height:44px">{{ __('How we work') }}</a>
-<a class="nav hn" href="{{ $home }}#products" style="display:inline-flex;align-items:center;min-height:44px">{{ __('Solutions') }}</a>
+<x-site.services-menu />
 <a class="ghost hn2" href="{{ route('demo.create') }}" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:6px;border:1px solid #c7d2fe;background:#fff;color:#3730a3;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap">{{ __('Book a demo') }}</a>
 @auth
 <a class="btn" href="{{ route('dashboard') }}" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:6px;background:#4f46e5;color:#fff;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none">{{ __('My products') }}</a>

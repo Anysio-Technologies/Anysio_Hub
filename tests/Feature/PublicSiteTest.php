@@ -51,6 +51,35 @@ class PublicSiteTest extends TestCase
         $this->get('/products/nothing')->assertNotFound();
     }
 
+    public function test_our_services_menu_lists_products_and_built_to_order_services(): void
+    {
+        config(['hub.whatsapp' => '601110880912']);
+        Product::create(['key' => 'pms', 'name' => 'Anysio PMS', 'status' => 'live']);
+        Product::create(['key' => 'social', 'name' => 'Anysio Social', 'status' => 'coming_soon']);
+        Product::create(['key' => 'secret', 'name' => 'Anysio Secret', 'status' => 'hidden']);
+
+        // On every public page, not just the home page.
+        foreach (['/', route('products.show', 'pms'), route('demo.create')] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('Our services')
+                ->assertSee(route('products.show', 'pms'))
+                ->assertSee(route('products.show', 'social'))
+                ->assertDontSee(route('products.show', 'secret'))
+                ->assertSee('Customised system')
+                ->assertSee('https://wa.me/601110880912?text='.rawurlencode('Hi Anysio, I would like to ask about a website for my business.'), false)
+                ->assertSee('Anysio subscription service');
+        }
+    }
+
+    public function test_home_page_shows_how_products_work_together(): void
+    {
+        Product::create(['key' => 'pms', 'name' => 'Anysio PMS', 'status' => 'live']);
+
+        $this->get('/')->assertOk()
+            ->assertSee('id="together"', false)
+            ->assertSee('Smart Scan inside Anysio PMS');
+    }
+
     public function test_booking_a_demo(): void
     {
         config(['hub.whatsapp' => '601110880912']);

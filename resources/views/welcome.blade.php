@@ -180,6 +180,8 @@
 </div>
 </section>
 
+@include('partials.together')
+
 @include('partials.customise')
 
 <section id="contact" style="background:#f3f4f6">

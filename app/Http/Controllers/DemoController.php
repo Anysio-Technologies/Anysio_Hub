@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Support\WhatsApp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,7 +19,6 @@ class DemoController extends Controller
     public function create(Request $request): View
     {
         $products = Product::visible()->get();
-        $whatsapp = config('hub.whatsapp');
 
         $options = $products->map(fn (Product $product) => [
             'key' => $product->key,
@@ -26,14 +26,14 @@ class DemoController extends Controller
             'tagline' => $product->tagline,
             'live' => $product->isLive(),
             'demo' => config('product_pages.'.$product->key.'.demo'),
-            'whatsapp' => $this->whatsappLink($whatsapp, 'Hi Anysio, I would like to book a demo of '.$product->name.'.'),
+            'whatsapp' => WhatsApp::link('Hi Anysio, I would like to book a demo of '.$product->name.'.'),
         ])->push([
             'key' => 'custom',
             'name' => 'A customised solution',
             'tagline' => 'Something made to fit your business',
             'live' => true,
             'demo' => null,
-            'whatsapp' => $this->whatsappLink($whatsapp, 'Hi Anysio, I would like to book a demo and talk about a customised solution.'),
+            'whatsapp' => WhatsApp::link('Hi Anysio, I would like to book a demo and talk about a customised solution.'),
         ]);
 
         $selected = (string) $request->query('product', '');
@@ -60,10 +60,5 @@ class DemoController extends Controller
         $query = $demo['roles'][$data['role']]['query'] + array_filter(['ref_code' => $demo['ref_code'] ?? null]);
 
         return redirect()->away($demo['register_url'].'?'.http_build_query($query));
-    }
-
-    private function whatsappLink(?string $number, string $text): ?string
-    {
-        return $number ? 'https://wa.me/'.preg_replace('/\D/', '', $number).'?text='.rawurlencode($text) : null;
     }
 }

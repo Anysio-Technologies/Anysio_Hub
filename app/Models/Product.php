@@ -17,14 +17,14 @@ class Product extends Model
     public const STATUS_HIDDEN = 'hidden';
 
     protected $fillable = [
-        'key', 'name', 'tagline', 'description', 'url', 'status', 'sort_order', 'oauth_client_id', 'webhook_url', 'webhook_secret',
+        'key', 'name', 'tagline', 'description', 'url', 'status', 'sort_order', 'oauth_client_id', 'webhook_url', 'webhook_secret', 'document_issuer',
     ];
 
     protected $hidden = ['webhook_secret'];
 
     protected function casts(): array
     {
-        return ['webhook_secret' => 'encrypted', 'sort_order' => 'integer'];
+        return ['webhook_secret' => 'encrypted', 'sort_order' => 'integer', 'document_issuer' => 'array'];
     }
 
     public function scopeVisible(Builder $query): Builder

@@ -16,6 +16,17 @@ class HomeController extends Controller
         return view('welcome', ['products' => Product::visible()->get()]);
     }
 
+    /** A product's own page on the public site. Hidden products don't have one. */
+    public function product(Product $product): View
+    {
+        abort_if($product->status === Product::STATUS_HIDDEN, 404);
+
+        return view('products.show', [
+            'product' => $product,
+            'page' => config('product_pages.'.$product->key),
+        ]);
+    }
+
     /**
      * After signing in. A platform admin chooses which Anysio product to open. Everyone else goes
      * straight to their product, or chooses between their own products if they use more than one.
@@ -33,7 +44,6 @@ class HomeController extends Controller
             'products' => $user->is_platform_admin ? Product::orderBy('sort_order')->orderBy('name')->get() : $products,
             'isAdmin' => $user->is_platform_admin,
             'subscriptions' => $user->subscriptions()->with('plan')->get()->keyBy('product_id'),
-            'openInvoices' => $user->subscriptionInvoices()->open()->count(),
         ]);
     }
 

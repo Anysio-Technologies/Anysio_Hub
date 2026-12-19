@@ -19,7 +19,7 @@ class Subscription extends Model
 
     protected $fillable = [
         'product_id', 'plan_id', 'user_id', 'organisation_id', 'account_role', 'status',
-        'start_date', 'end_date', 'discount_rate', 'extra_quantity',
+        'start_date', 'end_date', 'discount_rate', 'extra_quantity', 'features',
     ];
 
     protected function casts(): array
@@ -29,6 +29,7 @@ class Subscription extends Model
             'end_date' => 'date',
             'discount_rate' => 'integer',
             'extra_quantity' => 'integer',
+            'features' => 'array',
         ];
     }
 
@@ -55,6 +56,11 @@ class Subscription extends Model
     public function invoices(): HasMany
     {
         return $this->hasMany(SubscriptionInvoice::class);
+    }
+
+    public function hasFeature(string $key): bool
+    {
+        return in_array($key, $this->features ?? [], true);
     }
 
     /** Access is granted while active and not past its paid-up end date (open ended when null). */

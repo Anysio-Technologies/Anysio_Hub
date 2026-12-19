@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\LegalDocument;
 use App\Models\Plan;
+use App\Models\Product;
 use App\Models\User;
 use App\Services\RegistrationService;
 use Illuminate\Auth\Events\Registered;
@@ -13,15 +14,45 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
-    public function create(Request $request): View
+    /** Sign-up starts by choosing a product, because each product has its own form. */
+    public function create(Request $request): View|RedirectResponse
     {
+        // A link with a plan code already says which product it is for.
+        $planCode = $request->query('plan');
+        if (is_string($planCode) && $planCode !== '') {
+            $product = Plan::active()->with('product')->where('ref_code', $planCode)->first()?->product;
+            if ($product?->isLive()) {
+                return redirect()->route('register.product', ['product' => $product->key, 'plan' => $planCode]);
+            }
+        }
+
+        return view('auth.choose-product', ['products' => Product::visible()->get()]);
+    }
+
+    /**
+     * /register/pms and the like. Each product has its own sign-up form (its fields differ), so send
+     * people there; the product creates the Anysio account through the API. Without a product URL
+     * the Hub's own form is shown.
+     */
+    public function createForProduct(Request $request, Product $product): View|RedirectResponse
+    {
+        abort_unless($product->isLive(), 404);
+
+        if (filled($product->url)) {
+            $query = $request->filled('plan') ? '?'.http_build_query(['plan' => $request->query('plan')]) : '';
+
+            return redirect()->away(rtrim($product->url, '/').'/register'.$query);
+        }
+
         return view('auth.register', [
+            'product' => $product,
             'planCode' => $request->query('plan'),
-            'productRoles' => config('hub.product_roles'),
+            'roles' => config('hub.product_roles.'.$product->key, []),
             'legalDocuments' => LegalDocument::current(),
         ]);
     }
@@ -36,12 +67,23 @@ class RegisteredUserController extends Controller
             'plan_code' => ['nullable', 'string', 'max:100', Rule::exists('plans', 'ref_code')->where('status', 'active')],
             'account_role' => ['nullable', 'string', 'max:50'],
             'terms' => ['accepted'],
+            'product' => ['nullable', 'string', Rule::exists('products', 'key')->where('status', Product::STATUS_LIVE)],
         ], [
             'email.unique' => 'This email already has an Anysio account. Sign in, or use "Forgot your password?" to set a password.',
             'plan_code.exists' => 'This plan code is not valid. Check it with Anysio, or leave it empty.',
         ]);
 
         $plan = filled($data['plan_code'] ?? null) ? Plan::with('product')->where('ref_code', $data['plan_code'])->first() : null;
+
+        // A product's own sign-up page needs a plan of that product, so the product can let them in.
+        if (filled($data['product'] ?? null)) {
+            if (! $plan) {
+                throw ValidationException::withMessages(['plan_code' => 'Enter the plan code Anysio gave you.']);
+            }
+            if ($plan->product->key !== $data['product']) {
+                throw ValidationException::withMessages(['plan_code' => 'This plan code is for '.$plan->product->name.', not this product.']);
+            }
+        }
         $roles = $plan ? array_keys(config('hub.product_roles.'.$plan->product->key, [])) : [];
         if ($roles !== []) {
             $request->validate(['account_role' => ['required', Rule::in($roles)]], ['account_role.required' => 'Choose what kind of account this is.']);

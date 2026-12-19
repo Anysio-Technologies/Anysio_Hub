@@ -57,6 +57,18 @@
                         <x-form.input-error :messages="$errors->get('extra_quantity')" class="mt-2" />
                     </div>
                 </div>
+                @if ($features)
+                    <div class="space-y-2">
+                        <x-form.input-label value="Add-ons" />
+                        @foreach ($features as $key => $label)
+                            <label class="flex items-center gap-2 text-sm text-gray-700">
+                                <x-form.checkbox name="features[]" :value="$key" :checked="in_array($key, old('features', $subscription->features ?? []), true)" />
+                                {{ $label }}
+                            </label>
+                        @endforeach
+                        <x-form.input-error :messages="$errors->get('features.*')" class="mt-2" />
+                    </div>
+                @endif
                 <div class="flex justify-end">
                     <x-form.primary-button loading="loading">Save subscription</x-form.primary-button>
                 </div>
@@ -72,7 +84,7 @@
                 @forelse ($subscription->invoices->sortByDesc('created_at') as $invoice)
                     <li class="py-3" x-data="{ open: false }">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <a href="{{ route('billing.invoices.show', $invoice) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $invoice->invoice_no }}</a>
+                            <a href="{{ route('admin.invoices.index', ['search' => $invoice->invoice_no]) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $invoice->invoice_no }}</a>
                             <span class="text-gray-700">{{ Money::format($invoice->total_amount) }} · balance {{ Money::format($invoice->amount_balance) }}</span>
                             <x-ui.badge :status="$invoice->status" />
                         </div>

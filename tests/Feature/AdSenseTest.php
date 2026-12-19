@@ -88,4 +88,16 @@ class AdSenseTest extends TestCase
         $this->assertStringStartsWith('text/plain', $response->headers->get('Content-Type'));
         $this->assertSame("google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n", $response->getContent());
     }
+
+    public function test_preview_shows_a_placeholder_locally_but_never_in_production(): void
+    {
+        config(['services.adsense' => ['enabled' => false, 'client' => null, 'preview' => true, 'slots' => []]]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('data-ad-preview="site_footer"', false)
+            ->assertDontSee('adsbygoogle');
+
+        $this->app['env'] = 'production';
+        $this->get('/')->assertOk()->assertDontSee('data-ad-preview', false);
+    }
 }

@@ -39,6 +39,8 @@ return [
     'adsense' => [
         'enabled' => (bool) env('ADSENSE_ENABLED', false),
         'client' => env('ADSENSE_CLIENT'),
+        // Local only: show a grey placeholder in each ad spot instead of real ads (Google serves none on local sites).
+        'preview' => (bool) env('ADSENSE_PREVIEW', false),
         // One ad unit ID per fixed spot on the public site. A spot without an ID stays empty.
         'slots' => [
             'site_footer' => env('ADSENSE_SLOT_SITE_FOOTER'),

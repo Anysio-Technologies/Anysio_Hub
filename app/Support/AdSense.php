@@ -24,6 +24,12 @@ class AdSense
         return preg_match('/^ca-pub-\d{10,20}$/', $client) ? $client : null;
     }
 
+    /** Placeholder boxes instead of real ads. Never in production, whatever .env says. */
+    public static function preview(): bool
+    {
+        return (bool) config('services.adsense.preview') && ! app()->isProduction();
+    }
+
     /** The ad unit ID for a named spot, or null when that spot has none (it then stays empty). */
     public static function slot(string $name): ?string
     {

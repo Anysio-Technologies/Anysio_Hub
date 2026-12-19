@@ -1,6 +1,8 @@
 @extends('layouts.site')
 
 @section('translated', true)
+{{-- One ad band above the footer, never between sections. --}}
+@section('ads', true)
 
 @section('content')
 <section style="position:relative;overflow:hidden;background:#fff;border-bottom:1px solid #e5e7eb">

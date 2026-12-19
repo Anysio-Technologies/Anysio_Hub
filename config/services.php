@@ -35,6 +35,16 @@ return [
         'ssm_recheck_model' => env('SSM_READER_RECHECK_MODEL', 'claude-sonnet-5-5'),
     ],
 
+    // Google AdSense. Off unless ADSENSE_ENABLED=true and ADSENSE_CLIENT is set (see App\Support\AdSense).
+    'adsense' => [
+        'enabled' => (bool) env('ADSENSE_ENABLED', false),
+        'client' => env('ADSENSE_CLIENT'),
+        // One ad unit ID per fixed spot on the public site. A spot without an ID stays empty.
+        'slots' => [
+            'site_footer' => env('ADSENSE_SLOT_SITE_FOOTER'),
+        ],
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

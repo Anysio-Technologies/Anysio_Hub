@@ -12,6 +12,13 @@
 @endforeach
 <link rel="alternate" hreflang="x-default" href="{{ url()->current() }}">
 @endif
+@hasSection('ads')
+@if (\App\Support\AdSense::enabled())
+{{-- Only pages that ask for ads load AdSense. --}}
+<meta name="google-adsense-account" content="{{ \App\Support\AdSense::client() }}">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ \App\Support\AdSense::client() }}" crossorigin="anonymous"></script>
+@endif
+@endif
 <link rel="icon" type="image/png" href="{{ asset('image/anysio_logo.png') }}">
 <link rel="preconnect" href="https://fonts.bunny.net">
 <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" />
@@ -171,6 +178,10 @@ document.addEventListener('DOMContentLoaded', function () {
 <main>
 @yield('content')
 </main>
+
+@hasSection('ads')
+<x-site.ad-slot name="site_footer" />
+@endif
 
 <footer style="background:#fff;border-top:1px solid #e5e7eb">
 <div style="max-width:1200px;margin:0 auto;padding:24px clamp(16px,4vw,32px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;font-size:14px;color:#4b5563">

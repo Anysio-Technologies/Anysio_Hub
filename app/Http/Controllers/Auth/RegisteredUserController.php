@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\LegalDocument;
 use App\Models\Plan;
+use App\Models\PlanCode;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Geo\IpCountry;
+use App\Services\PlanCodeService;
 use App\Services\RegistrationService;
 use App\Support\SafeUrl;
 use App\Support\WhatsApp;
@@ -28,7 +30,8 @@ class RegisteredUserController extends Controller
         // A link with a plan code already says which product it is for.
         $planCode = $request->query('plan');
         if (is_string($planCode) && $planCode !== '') {
-            $product = Plan::active()->with('product')->where('ref_code', $planCode)->first()?->product;
+            $product = PlanCode::with('plan.product')->where('code', PlanCodeService::normalise($planCode))->first()?->plan->product
+                ?? Plan::active()->where('is_public', true)->with('product')->where('ref_code', $planCode)->first()?->product;
             if ($product?->isLive()) {
                 return redirect()->route('register.product', ['product' => $product->key, 'plan' => $planCode]);
             }
@@ -72,33 +75,32 @@ class RegisteredUserController extends Controller
         ]);
     }
 
-    public function store(Request $request, RegistrationService $registration, IpCountry $ipCountry): RedirectResponse
+    public function store(Request $request, RegistrationService $registration, IpCountry $ipCountry, PlanCodeService $planCodes): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'company_name' => ['nullable', 'string', 'max:255'],
-            'plan_code' => ['nullable', 'string', 'max:100', Rule::exists('plans', 'ref_code')->where('status', 'active')],
+            'plan_code' => ['nullable', 'string', 'max:100'],
             'account_role' => ['nullable', 'string', 'max:50'],
             'terms' => ['accepted'],
             'product' => ['nullable', 'string', Rule::exists('products', 'key')->where('status', Product::STATUS_LIVE)],
         ], [
             'email.unique' => 'This email already has an Anysio account. Sign in, or use "Forgot your password?" to set a password.',
-            'plan_code.exists' => 'This plan code is not valid. Check it with Anysio, or leave it empty.',
         ]);
 
-        $plan = filled($data['plan_code'] ?? null) ? Plan::with('product')->where('ref_code', $data['plan_code'])->first() : null;
-
-        // A product's own sign-up page needs a plan of that product, so the product can let them in.
-        if (filled($data['product'] ?? null)) {
-            if (! $plan) {
-                throw ValidationException::withMessages(['plan_code' => 'Enter the plan code Anysio gave you.']);
-            }
-            if ($plan->product->key !== $data['product']) {
-                throw ValidationException::withMessages(['plan_code' => 'This plan code is for '.$plan->product->name.', not this product.']);
-            }
+        $product = filled($data['product'] ?? null) ? Product::where('key', $data['product'])->first() : null;
+        $country = $ipCountry->forRequest($request);
+        $plan = null;
+        if (filled($data['plan_code'] ?? null)) {
+            $planCodes->throttle([$request->ip()]);
+            // A product's own sign-up page needs a code of that product, so the product can let them in.
+            ['plan' => $plan] = $planCodes->resolve($data['plan_code'], $product, $data['email'], $country);
+        } elseif ($product) {
+            throw ValidationException::withMessages(['plan_code' => 'Enter the package code Anysio gave you.']);
         }
+
         $roles = $plan ? array_keys(config('hub.product_roles.'.$plan->product->key, [])) : [];
         if ($roles !== []) {
             $request->validate(['account_role' => ['required', Rule::in($roles)]], ['account_role.required' => 'Choose what kind of account this is.']);
@@ -109,9 +111,10 @@ class RegisteredUserController extends Controller
             'email' => $data['email'],
             'password' => $data['password'],
             'company_name' => $data['company_name'] ?? null,
-            'plan' => $plan,
+            'plan_code' => $plan ? $data['plan_code'] : null,
+            'product' => $plan?->product,
             'account_role' => $roles !== [] ? $data['account_role'] : null,
-            'country' => $ipCountry->forRequest($request),
+            'country' => $country,
         ], $request->ip());
 
         event(new Registered($user));

@@ -112,9 +112,9 @@
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ $invoice['due_date'] }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm">
                                         <div class="space-y-1">
-                                            <div class="text-gray-900 font-semibold">Total: <span class="font-normal">RM {{ $invoice['total_amount'] }}</span></div>
-                                            <div class="text-emerald-600 font-medium text-xs">Paid: <span>RM {{ $invoice['amount_paid'] }}</span></div>
-                                            <div class="text-red-600 font-medium text-xs">Balance: <span>RM {{ $invoice['amount_balance'] }}</span></div>
+                                            <div class="text-gray-900 font-semibold">Total: <span class="font-normal">{{ $invoice['currency_prefix'] }}{{ $invoice['total_amount'] }}</span></div>
+                                            <div class="text-emerald-600 font-medium text-xs">Paid: <span>{{ $invoice['currency_prefix'] }}{{ $invoice['amount_paid'] }}</span></div>
+                                            <div class="text-red-600 font-medium text-xs">Balance: <span>{{ $invoice['currency_prefix'] }}{{ $invoice['amount_balance'] }}</span></div>
                                         </div>
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm">
@@ -202,12 +202,12 @@
                                         </div>
                                         <div class="flex justify-between gap-3 py-1.5 text-sm">
                                             <span class="text-slate-700" x-text="paymentData?.description"></span>
-                                            <span class="font-semibold text-slate-900" x-text="'RM ' + (paymentData?.total_amount || '0.00')"></span>
+                                            <span class="font-semibold text-slate-900" x-text="(paymentData?.currency_prefix || 'RM ') + (paymentData?.total_amount || '0.00')"></span>
                                         </div>
                                         <dl class="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-sm">
-                                            <div class="flex justify-between"><dt class="text-slate-500">Invoice total</dt><dd class="text-slate-900" x-text="'RM ' + (paymentData?.total_amount || '0.00')"></dd></div>
-                                            <div class="flex justify-between"><dt class="text-slate-500">Previously paid</dt><dd class="text-emerald-600" x-text="'RM ' + (paymentData?.amount_paid || '0.00')"></dd></div>
-                                            <div class="flex justify-between font-semibold"><dt class="text-slate-700">Remaining invoice balance</dt><dd class="text-red-600" x-text="'RM ' + (paymentData?.amount_balance || '0.00')"></dd></div>
+                                            <div class="flex justify-between"><dt class="text-slate-500">Invoice total</dt><dd class="text-slate-900" x-text="(paymentData?.currency_prefix || 'RM ') + (paymentData?.total_amount || '0.00')"></dd></div>
+                                            <div class="flex justify-between"><dt class="text-slate-500">Previously paid</dt><dd class="text-emerald-600" x-text="(paymentData?.currency_prefix || 'RM ') + (paymentData?.amount_paid || '0.00')"></dd></div>
+                                            <div class="flex justify-between font-semibold"><dt class="text-slate-700">Remaining invoice balance</dt><dd class="text-red-600" x-text="(paymentData?.currency_prefix || 'RM ') + (paymentData?.amount_balance || '0.00')"></dd></div>
                                         </dl>
                                     </div>
 
@@ -234,9 +234,9 @@
                                     </div>
                                     <div class="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
                                         <x-form.input-label for="amount_paid" value="Amount Paid (RM)" class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1" />
-                                        <input id="amount_paid" type="number" name="amount_paid" step="0.01" min="0.01" :max="paymentData?.balance_raw" x-model="amountPaid" required
+                                        <input id="amount_paid" type="number" name="amount_paid" :step="paymentData?.amount_step || '0.01'" :min="paymentData?.amount_step || '0.01'" :max="paymentData?.balance_raw" x-model="amountPaid" required
                                             class="block w-full rounded-xl border-gray-300 bg-white px-4 py-2.5 text-2xl font-semibold text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                        <p class="mt-1 text-xs text-slate-500" x-text="'Total Invoice Balance: RM ' + (paymentData?.amount_balance || '0.00')"></p>
+                                        <p class="mt-1 text-xs text-slate-500" x-text="'Total Invoice Balance: ' + (paymentData?.currency_prefix || 'RM ') + (paymentData?.amount_balance || '0.00')"></p>
                                     </div>
 
                                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

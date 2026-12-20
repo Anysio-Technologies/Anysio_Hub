@@ -42,6 +42,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('products/{product}/plans', [Admin\PlanController::class, 'store'])->name('plans.store');
         Route::get('plans/{plan}/edit', [Admin\PlanController::class, 'edit'])->name('plans.edit');
         Route::put('plans/{plan}', [Admin\PlanController::class, 'update'])->name('plans.update');
+        Route::get('products/{product}/codes', [Admin\PlanCodeController::class, 'index'])->name('plan-codes.index');
+        Route::post('products/{product}/codes', [Admin\PlanCodeController::class, 'store'])->name('plan-codes.store');
+        Route::patch('codes/{planCode}', [Admin\PlanCodeController::class, 'update'])->name('plan-codes.update');
 
         Route::get('subscriptions', [Admin\SubscriptionController::class, 'index'])->name('subscriptions.index');
         Route::get('subscriptions/{subscription}', [Admin\SubscriptionController::class, 'edit'])->name('subscriptions.edit');

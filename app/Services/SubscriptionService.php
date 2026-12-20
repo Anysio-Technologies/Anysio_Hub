@@ -5,10 +5,12 @@ namespace App\Services;
 use App\Enums\PaymentMethod;
 use App\Models\Organisation;
 use App\Models\Plan;
+use App\Models\PlanCode;
 use App\Models\Subscription;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
+use App\Support\Money;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -20,22 +22,42 @@ use Illuminate\Validation\ValidationException;
  */
 class SubscriptionService
 {
-    /** Start (or switch) a person's subscription to a plan. Free plans are active at once. */
-    public function subscribe(User $user, Plan $plan, ?string $accountRole = null, ?Organisation $organisation = null): Subscription
+    /**
+     * Start (or switch) a person's subscription to a plan. Free plans are active at once; a plan with
+     * free trial days starts in its trial (once per person and product); other paid plans wait for
+     * their first invoice to be paid.
+     *
+     * @param  array{reference?: ?string, label?: ?string, country?: ?string, plan_code?: ?PlanCode}  $options
+     *     reference: what it is for inside the product (an Anysio Web site id), so a person can have one
+     *     subscription per website; label: its name for people; country: decides the price (defaults to
+     *     the account's country); plan_code: the issued code used, which may change price and trial.
+     */
+    public function subscribe(User $user, Plan $plan, ?string $accountRole = null, ?Organisation $organisation = null, array $options = []): Subscription
     {
-        return DB::transaction(function () use ($user, $plan, $accountRole, $organisation) {
+        return DB::transaction(function () use ($user, $plan, $accountRole, $organisation, $options) {
             $user->grantProduct($plan->product_id);
+            $reference = (string) ($options['reference'] ?? '');
+            $code = $options['plan_code'] ?? null;
 
             $subscription = Subscription::where('product_id', $plan->product_id)
-                ->where('user_id', $user->id)->lockForUpdate()->first()
-                ?? new Subscription(['product_id' => $plan->product_id, 'user_id' => $user->id]);
+                ->where('user_id', $user->id)->where('reference', $reference)->lockForUpdate()->first()
+                ?? new Subscription(['product_id' => $plan->product_id, 'user_id' => $user->id, 'reference' => $reference]);
 
             if ($subscription->exists && $subscription->grantsAccess() && $subscription->plan_id === $plan->id) {
                 return $subscription;
             }
 
+            $country = $options['country'] ?? $user->country;
+            ['currency' => $currency, 'amount' => $amount] = $plan->priceFor($country);
             $subscription->fill([
                 'plan_id' => $plan->id,
+                'plan_code_id' => $code?->id ?? $subscription->plan_code_id,
+                'label' => $options['label'] ?? $subscription->label,
+                'country' => $country,
+                'currency' => $currency,
+                // Locked when the plan has country prices or the code sets one; PMS plans keep following the plan.
+                'price' => $code?->price ?? ($plan->prices()->exists() ? $amount : null),
+                'discount_rate' => $code?->discount_rate ?? $subscription->discount_rate ?? 0,
                 'account_role' => $accountRole ?? $subscription->account_role,
                 'organisation_id' => $organisation?->id ?? $subscription->organisation_id,
             ]);
@@ -43,6 +65,18 @@ class SubscriptionService
             if ($plan->isFree()) {
                 [$start, $end] = $this->periodFrom(today(), $plan);
                 $subscription->fill(['status' => Subscription::STATUS_ACTIVE, 'start_date' => $start, 'end_date' => $end]);
+                $subscription->save();
+
+                return $subscription;
+            }
+
+            $trialDays = $code?->trial_days ?? $plan->trial_days;
+            if ($trialDays > 0 && ! $subscription->grantsAccess() && ! $this->hadTrial($user, $plan->product_id)) {
+                $trialEnds = today()->addDays($trialDays);
+                $subscription->fill([
+                    'status' => Subscription::STATUS_TRIALING, 'start_date' => today(),
+                    'end_date' => $trialEnds, 'trial_ends_at' => $trialEnds,
+                ]);
                 $subscription->save();
 
                 return $subscription;
@@ -57,6 +91,12 @@ class SubscriptionService
 
             return $subscription;
         });
+    }
+
+    /** One free trial per person and product, however many websites or codes they add. */
+    public function hadTrial(User $user, string $productId): bool
+    {
+        return Subscription::where('product_id', $productId)->where('user_id', $user->id)->whereNotNull('trial_ends_at')->exists();
     }
 
     /** One open invoice per subscription at a time, so a renewal is never billed twice. */
@@ -74,15 +114,17 @@ class SubscriptionService
                 return $open;
             }
 
-            $amount = intdiv($plan->price * (100 - min(100, max(0, $subscription->discount_rate))), 100);
+            $amount = intdiv($subscription->periodPrice() * (100 - min(100, max(0, $subscription->discount_rate))), 100);
             $dueDate = $subscription->grantsAccess() && $subscription->end_date
                 ? $subscription->end_date
                 : today()->addDays(config('hub.invoice_due_days'));
 
             return $this->createWithNumber(fn (string $number) => $subscription->invoices()->create([
                 'user_id' => $subscription->user_id,
+                'currency' => $subscription->currency ?: Money::DEFAULT_CURRENCY,
                 'invoice_no' => $number,
-                'description' => sprintf('%s %s subscription (%s)', $subscription->product->name, $plan->name, $plan->price_mode),
+                'description' => sprintf('%s %s subscription (%s)', $subscription->product->name, $plan->name, $plan->price_mode)
+                    .($subscription->label ? ' for '.$subscription->label : ''),
                 'period' => today()->startOfMonth(),
                 'due_date' => $dueDate,
                 'total_amount' => $amount,
@@ -99,7 +141,7 @@ class SubscriptionService
     {
         return DB::transaction(function () use ($subscription) {
             $subscription = Subscription::whereKey($subscription->id)->lockForUpdate()->firstOrFail();
-            if ($subscription->status !== Subscription::STATUS_ACTIVE || ! $subscription->end_date
+            if (! in_array($subscription->status, Subscription::ACCESS_STATUSES, true) || ! $subscription->end_date
                 || ! $subscription->plan || $subscription->plan->isFree()) {
                 return null;
             }

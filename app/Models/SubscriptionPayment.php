@@ -15,12 +15,16 @@ class SubscriptionPayment extends Model
     public const STATUS_REJECTED = 'rejected';
 
     protected $fillable = [
-        'subscription_invoice_id', 'user_id', 'amount', 'method', 'reference', 'proof_path',
+        'subscription_invoice_id', 'user_id', 'currency', 'amount', 'method', 'reference', 'proof_path',
         'status', 'reviewed_by', 'reviewed_at', 'remarks', 'document_template_id', 'payment_date',
     ];
 
     protected static function booted(): void
     {
+        // A payment is always in its invoice's currency.
+        static::creating(function (self $payment) {
+            $payment->currency = SubscriptionInvoice::whereKey($payment->subscription_invoice_id)->value('currency') ?? 'MYR';
+        });
         // A receipt keeps the layout in use on the day the payment was approved.
         static::saving(function (self $payment) {
             if ($payment->status === self::STATUS_APPROVED && ! $payment->document_template_id) {

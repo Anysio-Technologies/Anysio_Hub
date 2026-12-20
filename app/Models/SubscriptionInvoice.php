@@ -20,7 +20,7 @@ class SubscriptionInvoice extends Model
     public const OPEN_STATUSES = [self::STATUS_UNPAID, self::STATUS_PARTIAL];
 
     protected $fillable = [
-        'subscription_id', 'user_id', 'invoice_no', 'description', 'period', 'due_date',
+        'subscription_id', 'user_id', 'currency', 'invoice_no', 'description', 'period', 'due_date',
         'total_amount', 'amount_paid', 'amount_balance', 'status', 'paid_at', 'document_template_id', 'remarks',
     ];
 

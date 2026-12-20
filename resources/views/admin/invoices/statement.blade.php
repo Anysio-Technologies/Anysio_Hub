@@ -4,7 +4,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3">
         <div class="rounded-lg bg-slate-50 border border-gray-100 px-4 py-3">
             <div class="text-xs text-slate-500">Outstanding invoice balance</div>
-            <div class="text-xl font-semibold text-slate-900 tabular-nums mt-1">RM {{ number_format($outstanding / 100, 2) }}</div>
+            <div class="text-xl font-semibold text-slate-900 tabular-nums mt-1">{{ $outstanding === [] ? \App\Support\Money::format(0) : implode(' + ', $outstanding) }}</div>
             <div class="text-xs text-slate-500 mt-1">Current unpaid balance, excluding voided invoices</div>
         </div>
     </div>
@@ -28,7 +28,7 @@
                         $payment = $entry['payment'] ?? null;
                         $isPayment = $entry['kind'] === 'payment';
                         $isVoid = ! $isPayment && $invoice->status === 'void';
-                        $amount = 'RM '.number_format(($isPayment ? $payment->amount : $invoice->total_amount) / 100, 2);
+                        $amount = \App\Support\Money::format($isPayment ? $payment->amount : $invoice->total_amount, $invoice->currency);
                         $status = $isPayment ? 'recorded' : $invoice->status;
                         $detailId = 'statement-detail-'.$loop->index;
                     @endphp
@@ -90,7 +90,7 @@
                                             @if($invoice->period)<div class="flex flex-wrap justify-between gap-x-4"><dt class="text-slate-500">Billing period</dt><dd>{{ $invoice->period->format('F Y') }}</dd></div>@endif
                                             @if($invoice->due_date)<div class="flex flex-wrap justify-between gap-x-4"><dt class="text-slate-500">Due date</dt><dd>{{ $invoice->due_date->format('d/m/Y') }}</dd></div>@endif
                                             <div class="flex flex-wrap justify-between gap-x-4 border-t border-gray-200 pt-2"><dt class="text-slate-500">Invoice amount</dt><dd class="font-semibold">{{ $amount }}</dd></div>
-                                            <div class="flex flex-wrap justify-between gap-x-4"><dt class="text-slate-500">Payment applied to date</dt><dd>RM {{ number_format($invoice->amount_paid / 100, 2) }}</dd></div>
+                                            <div class="flex flex-wrap justify-between gap-x-4"><dt class="text-slate-500">Payment applied to date</dt><dd>{{ \App\Support\Money::format($invoice->amount_paid, $invoice->currency) }}</dd></div>
                                             @if($isVoid)<div class="text-slate-500">Voided invoice. Excluded from the outstanding balance.</div>@endif
                                         @endif
                                     </dl>

@@ -70,7 +70,8 @@
 
         @if ($product->exists)
             <x-ui.card title="Plans">
-                <div class="mb-4 flex justify-end">
+                <div class="mb-4 flex justify-end gap-2">
+                    <a href="{{ route('admin.plan-codes.index', $product) }}" class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 hover:bg-gray-50">Package codes</a>
                     <a href="{{ route('admin.plans.create', $product) }}" class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white hover:bg-indigo-700">Add plan</a>
                 </div>
                 <ul class="divide-y divide-gray-100 text-sm">
@@ -78,7 +79,7 @@
                         <li class="flex flex-wrap items-center justify-between gap-3 py-3">
                             <div>
                                 <a href="{{ route('admin.plans.edit', $plan) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $plan->name }}</a>
-                                <p class="text-xs text-gray-500">Code {{ $plan->ref_code }} · {{ Money::format($plan->price) }} {{ $plan->price_mode }}@if ($plan->commission_rate) · {{ $plan->commission_rate / 100 }}% commission @endif</p>
+                                <p class="text-xs text-gray-500">Code {{ $plan->ref_code }}@unless ($plan->is_public) (issued codes only)@endunless · {{ Money::format($plan->price) }} {{ $plan->price_mode }}@if ($plan->prices_count) · {{ $plan->prices_count }} country prices @endif @if ($plan->trial_days) · {{ $plan->trial_days }} days free @endif @if ($plan->commission_rate) · {{ $plan->commission_rate / 100 }}% commission @endif</p>
                             </div>
                             <x-ui.badge :status="$plan->status" />
                         </li>

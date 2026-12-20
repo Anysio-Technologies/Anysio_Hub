@@ -78,6 +78,14 @@ final class AccountPayload
             'product' => $subscription->product->key,
             'user_id' => $subscription->user_id,
             'organisation_id' => $subscription->organisation_id,
+            // What it is for inside the product ('' when the product has one per person), and its name.
+            'reference' => $subscription->reference,
+            'label' => $subscription->label,
+            'country' => $subscription->country,
+            'currency' => $subscription->currency,
+            // Each period's price in the currency's smallest unit, before discount_rate.
+            'price' => $subscription->periodPrice(),
+            'trial_ends_at' => $subscription->trial_ends_at?->toDateString(),
             'account_role' => $subscription->account_role,
             'status' => $subscription->status,
             'grants_access' => $subscription->grantsAccess(),
@@ -109,6 +117,7 @@ final class AccountPayload
             'product' => $invoice->subscription->product->key,
             'subscription_id' => $invoice->subscription_id,
             'user_id' => $invoice->user_id,
+            'currency' => $invoice->currency,
             'invoice_no' => $invoice->invoice_no,
             'description' => $invoice->description,
             'period' => $invoice->period?->toDateString(),
@@ -121,6 +130,7 @@ final class AccountPayload
             'created_at' => $invoice->created_at?->toIso8601String(),
             'payments' => $invoice->payments->map(fn (SubscriptionPayment $payment) => [
                 'id' => $payment->id,
+                'currency' => $payment->currency,
                 'amount' => $payment->amount,
                 'method' => $payment->method,
                 'reference' => $payment->reference,

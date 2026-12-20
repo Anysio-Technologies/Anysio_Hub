@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Organisation;
-use App\Models\Plan;
 use App\Models\Product;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Services\Geo\IpCountry;
 use App\Services\InvitationService;
+use App\Services\PlanCodeService;
 use App\Services\RegistrationService;
 use App\Services\SubscriptionService;
 use App\Support\AccountPayload;
@@ -19,7 +19,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
-use Illuminate\Validation\ValidationException;
 
 /** Server-to-server account calls made by products. */
 class AccountController extends Controller
@@ -43,7 +42,7 @@ class AccountController extends Controller
      * customer's own IP address (ip_address), which gives the account its country; the request itself
      * comes from the product's server, so its address says nothing about the customer.
      */
-    public function register(Request $request, RegistrationService $registration, IpCountry $ipCountry): JsonResponse
+    public function register(Request $request, RegistrationService $registration, IpCountry $ipCountry, PlanCodeService $planCodes): JsonResponse
     {
         /** @var Product $product */
         $product = $request->attributes->get('product');
@@ -57,17 +56,19 @@ class AccountController extends Controller
             'account_role' => ['nullable', 'string', 'max:50'],
             'terms_accepted' => ['accepted'],
             'ip_address' => ['nullable', 'ip'],
+            // What the subscription is for inside the product, e.g. an Anysio Web site id, and its name.
+            'reference' => ['nullable', 'string', 'max:64'],
+            'label' => ['nullable', 'string', 'max:255'],
         ], [
             'email.unique' => 'This email already has an Anysio account. Sign in instead, or use "Forgot your password?".',
         ]);
         $data['email'] = mb_strtolower($data['email']);
+        $country = $ipCountry->forIp($data['ip_address'] ?? null);
 
         $plan = null;
         if (filled($data['plan_code'] ?? null)) {
-            $plan = Plan::where('ref_code', $data['plan_code'])->where('status', 'active')->where('product_id', $product->id)->first();
-            if (! $plan) {
-                throw ValidationException::withMessages(['plan_code' => 'This package code is not valid.']);
-            }
+            $planCodes->throttle([$data['ip_address'] ?? null, 'register:'.$data['email']]);
+            ['plan' => $plan] = $planCodes->resolve($data['plan_code'], $product, $data['email'], $country);
         }
         $roles = array_keys(config('hub.product_roles.'.$product->key, []));
         if ($plan && $roles !== []) {
@@ -79,14 +80,17 @@ class AccountController extends Controller
             'email' => $data['email'],
             'password' => $data['password'],
             'company_name' => $data['company_name'] ?? null,
-            'plan' => $plan,
+            'plan_code' => $plan ? $data['plan_code'] : null,
+            'product' => $product,
+            'reference' => $data['reference'] ?? '',
+            'label' => $data['label'] ?? null,
             'account_role' => $plan && $roles !== [] ? $data['account_role'] : null,
-            'country' => $ipCountry->forIp($data['ip_address'] ?? null),
+            'country' => $country,
         ], $data['ip_address'] ?? $request->ip());
 
         event(new Registered($user));
 
-        $subscription = $user->subscriptions()->where('product_id', $product->id)->first();
+        $subscription = $user->subscriptions()->where('product_id', $product->id)->where('reference', $data['reference'] ?? '')->first();
 
         return response()->json([
             'user' => AccountPayload::user($user),

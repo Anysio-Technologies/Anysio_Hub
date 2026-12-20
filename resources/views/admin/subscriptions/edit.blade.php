@@ -85,7 +85,7 @@
                     <li class="py-3" x-data="{ open: false }">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <a href="{{ route('admin.invoices.index', ['search' => $invoice->invoice_no]) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $invoice->invoice_no }}</a>
-                            <span class="text-gray-700">{{ Money::format($invoice->total_amount) }} · balance {{ Money::format($invoice->amount_balance) }}</span>
+                            <span class="text-gray-700">{{ Money::format($invoice->total_amount, $invoice->currency) }} · balance {{ Money::format($invoice->amount_balance, $invoice->currency) }}</span>
                             <x-ui.badge :status="$invoice->status" />
                         </div>
                         @if ($invoice->isOpen())
@@ -101,7 +101,7 @@
                             <x-form.form x-show="open" x-cloak method="POST" :action="route('admin.invoices.payments.store', $invoice)" :autofocus="false" class="mt-3 grid gap-3 rounded-lg border border-gray-200 p-3 sm:grid-cols-3">
                                 <div>
                                     <x-form.input-label value="Amount (RM)" />
-                                    <x-form.text-input name="amount" type="number" step="0.01" min="0.01" class="mt-1" :value="$invoice->amount_balance / 100" required />
+                                    <x-form.text-input name="amount" type="number" step="0.01" min="0.01" class="mt-1" :value="Money::toUnits($invoice->amount_balance, $invoice->currency)" required />
                                 </div>
                                 <div>
                                     <x-form.input-label value="Method" />

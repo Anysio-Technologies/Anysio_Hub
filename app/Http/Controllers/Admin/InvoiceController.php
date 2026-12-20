@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\DocumentRenderer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -66,7 +67,9 @@ class InvoiceController extends Controller
 
         return response()->json(['html' => view('admin.invoices.statement', [
             'entries' => $entries->sortByDesc('sort')->values(),
-            'outstanding' => $invoices->whereIn('status', SubscriptionInvoice::OPEN_STATUSES)->sum('amount_balance'),
+            // One total per currency: invoices in different currencies can't be added up.
+            'outstanding' => $invoices->whereIn('status', SubscriptionInvoice::OPEN_STATUSES)->groupBy('currency')
+                ->map(fn ($open, $currency) => Money::format((int) $open->sum('amount_balance'), $currency))->values()->all(),
         ])->render()]);
     }
 
@@ -115,7 +118,7 @@ class InvoiceController extends Controller
             'pending_proof' => $pending ? $proof($pending) + [
                 'payment_id' => $pending->id,
                 'reference' => $pending->reference,
-                'amount' => number_format($pending->amount / 100, 2, '.', ''),
+                'amount' => (string) Money::toUnits($pending->amount, $invoice->currency),
                 'reject_url' => route('admin.payments.reject', $pending),
             ] : null,
             'user' => [
@@ -126,10 +129,13 @@ class InvoiceController extends Controller
             ],
             'period' => $invoice->period?->format('m/Y') ?? '—',
             'due_date' => $invoice->due_date?->format('d/m/Y') ?? '—',
-            'total_amount' => number_format($invoice->total_amount / 100, 2),
-            'amount_paid' => number_format($invoice->amount_paid / 100, 2),
-            'amount_balance' => number_format($invoice->amount_balance / 100, 2),
-            'balance_raw' => number_format($invoice->amount_balance / 100, 2, '.', ''),
+            'currency' => $invoice->currency,
+            'currency_prefix' => Money::prefix($invoice->currency),
+            'amount_step' => Money::decimals($invoice->currency) === 0 ? '1' : '0.01',
+            'total_amount' => $this->amount($invoice->total_amount, $invoice->currency),
+            'amount_paid' => $this->amount($invoice->amount_paid, $invoice->currency),
+            'amount_balance' => $this->amount($invoice->amount_balance, $invoice->currency),
+            'balance_raw' => (string) Money::toUnits($invoice->amount_balance, $invoice->currency),
             'status' => $invoice->status,
             'can_record' => $invoice->isOpen() && $invoice->amount_balance > 0,
             'can_void' => $invoice->status !== SubscriptionInvoice::STATUS_VOID,
@@ -143,5 +149,11 @@ class InvoiceController extends Controller
     public static function paymentMethods(): array
     {
         return PaymentMethod::options();
+    }
+
+    /** "1,234.00" (no prefix) in the currency's own decimals. */
+    private function amount(int $amount, string $currency): string
+    {
+        return number_format(Money::toUnits($amount, $currency), Money::decimals($currency));
     }
 }

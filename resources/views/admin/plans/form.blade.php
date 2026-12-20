@@ -46,7 +46,34 @@
                         <option value="inactive" @selected(old('status', $plan->status) === 'inactive')>Inactive (code no longer accepted)</option>
                     </select>
                 </div>
+                <div>
+                    <x-form.input-label for="trial_days" value="Free days" info="Days free before the first invoice is due. Each person gets one free trial per product. 0 = billed at once." />
+                    <x-form.text-input id="trial_days" name="trial_days" type="number" min="0" max="365" class="mt-1" :value="old('trial_days', $plan->trial_days ?? 0)" />
+                    <x-form.input-error :messages="$errors->get('trial_days')" class="mt-2" />
+                </div>
+                <label class="flex items-center gap-2 self-end pb-2 text-sm text-gray-700">
+                    <input type="hidden" name="is_public" value="0">
+                    <x-form.checkbox name="is_public" value="1" :checked="old('is_public', $plan->is_public ?? true)" />
+                    Anyone can use the plan code (untick: only issued codes)
+                </label>
             </div>
+
+            @php($priceRows = $plan->exists ? $plan->prices->keyBy('country') : collect())
+            <details class="rounded-lg border border-gray-200 p-4" @if ($priceRows->isNotEmpty() || $errors->has('prices.*')) open @endif>
+                <summary class="cursor-pointer text-sm font-semibold text-slate-800">Prices by country ({{ $priceRows->count() }})</summary>
+                <p class="mt-2 text-xs text-gray-500">The customer's country (from their IP address at sign-up) picks the price and currency. "Any other country" is used when theirs has no row. With no rows at all, the Price (RM) above is used. Leave a row empty for no price of its own.</p>
+                <div class="mt-3 grid gap-x-4 gap-y-2 sm:grid-cols-2">
+                    @foreach (['*' => 'Any other country'] + collect(config('product_pricing.countries', []))->sort()->all() as $code => $name)
+                        @php($row = $priceRows->get($code))
+                        <div class="flex items-center gap-2">
+                            <span class="w-40 truncate text-sm text-gray-700">{{ $name }}</span>
+                            <x-form.text-input :name="'prices['.$code.'][currency]'" maxlength="3" placeholder="MYR" class="w-20 uppercase" :aria-label="$name.' currency'" :value="old('prices.'.$code.'.currency', $row?->currency)" />
+                            <x-form.text-input :name="'prices['.$code.'][amount]'" type="number" step="0.01" min="0" class="w-32" :aria-label="$name.' price'" :value="old('prices.'.$code.'.amount', $row ? \App\Support\Money::toUnits($row->amount, $row->currency) : null)" />
+                        </div>
+                    @endforeach
+                </div>
+                <x-form.input-error :messages="collect($errors->get('prices.*'))->flatten()->unique()->all()" class="mt-2" />
+            </details>
 
             @if ($product->key === 'pms')
                 <fieldset class="rounded-lg border border-gray-200 p-4">

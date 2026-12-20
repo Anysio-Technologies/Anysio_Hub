@@ -66,7 +66,7 @@ class PaymentController extends Controller
     public function approve(Request $request, SubscriptionPayment $payment): RedirectResponse
     {
         $data = $request->validate(['amount' => ['required', 'numeric', 'min:0.01']]);
-        $this->billing->approvePayment($payment, $request->user(), Money::toSen($data['amount']));
+        $this->billing->approvePayment($payment, $request->user(), Money::toMinor($data['amount'], $payment->currency));
 
         return back()->with('success', 'Payment approved. The subscription is updated.');
     }
@@ -95,7 +95,7 @@ class PaymentController extends Controller
         ], [], ['amount_paid' => 'amount paid', 'transaction_ref' => 'reference number']);
         $method = PaymentMethod::from($data['payment_method']);
         $reference = $method === PaymentMethod::CASH ? null : ($data['transaction_ref'] ?? null);
-        $amount = Money::toSen($data['amount_paid']);
+        $amount = Money::toMinor($data['amount_paid'], $invoice->currency);
 
         if (! empty($data['payment_id'])) {
             $payment = $invoice->payments()->whereKey($data['payment_id'])->where('status', SubscriptionPayment::STATUS_PENDING)->first();

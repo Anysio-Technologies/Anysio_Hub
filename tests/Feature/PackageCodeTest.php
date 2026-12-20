@@ -244,6 +244,8 @@ class PackageCodeTest extends TestCase
         $this->assertFalse($code->fresh()->isUsable());
 
         // The plan form saves country prices, and the public page shows them.
+        $this->get(route('admin.plans.edit', $this->plan))->assertOk()->assertSee('Prices by country (20)')->assertSee('Any other country');
+        $this->get(route('admin.products.edit', $this->web))->assertOk()->assertSee('20 country prices')->assertSee('30 days free');
         $this->put(route('admin.plans.update', $this->plan), [
             'ref_code' => 'WEB-MONTHLY', 'name' => 'Website plan', 'price_mode' => 'monthly', 'price' => '250',
             'commission_rate' => 0, 'status' => 'active', 'trial_days' => 30, 'is_public' => '1',

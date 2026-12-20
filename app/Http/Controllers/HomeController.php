@@ -12,6 +12,9 @@ use Illuminate\View\View;
 
 class HomeController extends Controller
 {
+    /** Session key: the product a person just signed up for, opened once their email is verified. */
+    public const LAUNCH_PRODUCT = 'launch_product';
+
     /** Public page introducing every Anysio product. */
     public function welcome(): View
     {
@@ -41,6 +44,11 @@ class HomeController extends Controller
     {
         $user = $request->user();
         $products = $user->launchableProducts();
+
+        $justSignedUpFor = $request->session()->pull(self::LAUNCH_PRODUCT);
+        if ($signedUp = $products->firstWhere('key', $justSignedUpFor)) {
+            return redirect()->away($signedUp->launchUrl());
+        }
 
         if (! $user->is_platform_admin && $products->count() === 1) {
             return redirect()->away($products->first()->launchUrl());

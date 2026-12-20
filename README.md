@@ -73,7 +73,7 @@ people imported from PMS. Anysio PMS itself still sends to Mailpit.
 
 Create an empty MySQL database `anysio_hub`, set `DB_*` in `.env`, then:
 
-    php artisan migrate --seed      # tables + the PMS and Social products
+    php artisan migrate --seed      # tables + the PMS, Social and Web products
     php artisan hub:make-admin you@example.com   # after registering, makes you platform admin
 
 Point a local site (for example `https://anysio-hub.local`) at `public/`, set `APP_URL`,

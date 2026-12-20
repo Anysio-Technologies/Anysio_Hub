@@ -8,6 +8,8 @@ use App\Models\Plan;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\RegistrationService;
+use App\Support\SafeUrl;
+use App\Support\WhatsApp;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,18 +37,29 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * /register/pms and the like. Each product has its own sign-up form (its fields differ), so send
-     * people there; the product creates the Anysio account through the API. Without a product URL
-     * the Hub's own form is shown.
+     * /register/pms and the like: every "Get started" link for a product comes here. In order:
+     * the product page's own sign-up link (product_pages.<key>.signup_url), then the product's own
+     * sign-up form (its fields differ; the product creates the Anysio account through the API),
+     * then a WhatsApp chat (product_pages.<key>.signup_whatsapp) for a product we still set up by
+     * hand. Otherwise the Hub's own form is shown.
      */
     public function createForProduct(Request $request, Product $product): View|RedirectResponse
     {
         abort_unless($product->isLive(), 404);
 
-        if (filled($product->url)) {
-            $query = $request->filled('plan') ? '?'.http_build_query(['plan' => $request->query('plan')]) : '';
+        $page = config('product_pages.'.$product->key, []);
+        $query = $request->filled('plan') ? '?'.http_build_query(['plan' => $request->query('plan')]) : '';
 
+        if (SafeUrl::isWeb($page['signup_url'] ?? null)) {
+            return redirect()->away($page['signup_url']);
+        }
+
+        if (filled($product->url)) {
             return redirect()->away(rtrim($product->url, '/').'/register'.$query);
+        }
+
+        if (filled($page['signup_whatsapp'] ?? null) && $link = WhatsApp::link($page['signup_whatsapp'])) {
+            return redirect()->away($link);
         }
 
         return view('auth.register', [

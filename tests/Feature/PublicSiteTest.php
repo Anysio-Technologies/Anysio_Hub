@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Product;
+use Database\Seeders\ProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -66,7 +67,7 @@ class PublicSiteTest extends TestCase
                 ->assertSee(route('products.show', 'social'))
                 ->assertDontSee(route('products.show', 'secret'))
                 ->assertSee('Customised system')
-                ->assertSee('https://wa.me/601110880912?text='.rawurlencode('Hi Anysio, I would like to ask about a website for my business.'), false)
+                ->assertSee('https://wa.me/601110880912?text='.rawurlencode('Hi Anysio, I would like to ask about a customised system for my business.'), false)
                 ->assertSee('Anysio subscription service');
         }
     }
@@ -136,5 +137,81 @@ class PublicSiteTest extends TestCase
         foreach (['ms', 'zh_CN'] as $locale) {
             $this->assertCount(5, trans('site.hero.words', [], $locale), $locale);
         }
+    }
+
+    public function test_anysio_web_replaces_the_website_service_in_our_services(): void
+    {
+        config(['hub.whatsapp' => '601110880912']);
+        $this->seed(ProductSeeder::class);
+
+        $this->get('/')->assertOk()
+            ->assertSee('Anysio Web')
+            ->assertSee(route('products.show', 'web'))
+            ->assertSee('Build your own website with your own data')
+            ->assertDontSee(rawurlencode('Hi Anysio, I would like to ask about a website for my business.'), false);
+    }
+
+    public function test_anysio_web_product_page(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        $this->get(route('products.show', 'web'))->assertOk()
+            ->assertSee('Build your own website with your own data.')
+            ->assertSee('Modern, mobile-friendly templates')
+            ->assertSee('Your own public link')
+            ->assertSee('Your first month is free')
+            ->assertSee('Start your free month')
+            ->assertSee(route('register.product', 'web'))
+            ->assertSee(route('demo.create', ['product' => 'web']));
+    }
+
+    public function test_anysio_web_get_started_goes_to_whatsapp_until_the_app_is_set_up(): void
+    {
+        config(['hub.whatsapp' => '601110880912']);
+        $this->seed(ProductSeeder::class);
+
+        $this->get(route('register.product', 'web'))
+            ->assertRedirect('https://wa.me/601110880912?text='.rawurlencode('Hi Anysio, I would like to start my free month of Anysio Web.'));
+    }
+
+    public function test_anysio_web_get_started_uses_the_configured_address(): void
+    {
+        $this->seed(ProductSeeder::class);
+        $web = Product::where('key', 'web')->firstOrFail();
+
+        // The product's own address in Admin -> Products: its sign-up page.
+        $web->update(['url' => 'https://web.anysio.test']);
+        $this->get(route('register.product', 'web'))->assertRedirect('https://web.anysio.test/register');
+
+        // An explicit sign-up link wins.
+        config(['product_pages.web.signup_url' => 'https://web.anysio.test/start-trial']);
+        $this->get(route('register.product', 'web'))->assertRedirect('https://web.anysio.test/start-trial');
+
+        // Anything that is not an http(s) address is ignored.
+        config(['product_pages.web.signup_url' => 'javascript:alert(1)']);
+        $this->get(route('register.product', 'web'))->assertRedirect('https://web.anysio.test/register');
+    }
+
+    public function test_anysio_web_demo_is_booked_on_whatsapp(): void
+    {
+        config(['hub.whatsapp' => '601110880912']);
+        $this->seed(ProductSeeder::class);
+
+        $this->get(route('demo.create', ['product' => 'web']))->assertOk()
+            ->assertSee('Anysio Web')
+            ->assertSee('https://wa.me/601110880912?text='.rawurlencode('Hi Anysio, I would like to book a demo of Anysio Web.'), false);
+
+        $this->post(route('demo.start'), ['product' => 'web', 'role' => 'owner'])->assertSessionHasErrors('product');
+    }
+
+    public function test_product_seeder_can_run_again_without_overwriting_admin_edits(): void
+    {
+        $this->seed(ProductSeeder::class);
+        Product::where('key', 'web')->update(['status' => Product::STATUS_COMING_SOON]);
+
+        $this->seed(ProductSeeder::class);
+
+        $this->assertSame(1, Product::where('key', 'web')->count());
+        $this->assertSame(Product::STATUS_COMING_SOON, Product::where('key', 'web')->value('status'));
     }
 }

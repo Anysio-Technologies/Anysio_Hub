@@ -3,10 +3,14 @@
 namespace Tests\Unit;
 
 use App\Services\ProductPricing;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ProductPricingTest extends TestCase
 {
+    // No Hub plan exists here, so the config prices are used.
+    use RefreshDatabase;
+
     public function test_prices_are_written_the_local_way(): void
     {
         $this->assertSame('RM 250.00', ProductPricing::format('MYR', 250));

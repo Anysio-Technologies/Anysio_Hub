@@ -217,55 +217,53 @@ class PublicSiteTest extends TestCase
         $this->assertSame(Product::STATUS_COMING_SOON, Product::where('key', 'web')->value('status'));
     }
 
-    public function test_anysio_web_packages_show_the_normal_price_in_the_visitors_currency(): void
+    public function test_anysio_web_packages_show_the_normal_price_for_the_country_of_the_visitors_ip(): void
     {
         $this->seed(ProductSeeder::class);
+        $this->fakeIpCountries(['175.140.1.1' => 'MY', '81.2.69.1' => 'GB', '36.66.1.1' => 'ID', '5.9.1.1' => 'DE']);
         $page = route('products.show', 'web');
+        $from = fn (string $ip) => $this->withServerVariables(['REMOTE_ADDR' => $ip]);
 
-        // From the browser's language region.
-        $this->withHeader('Accept-Language', 'ms-MY,ms;q=0.9')->get($page)->assertOk()
+        $from('175.140.1.1')->get($page)->assertOk()
             ->assertSee('RM 250.00')
             ->assertSee('<strong style="color:#1e293b">Malaysia</strong>', false)
             ->assertDontSee('RM 149'); // the offer price is never shown
 
-        $this->withHeader('Accept-Language', 'en-GB')->get($page)->assertOk()->assertSee('GBP 69.00');
-        $this->withHeader('Accept-Language', 'id-ID')->get($page)->assertOk()->assertSee('Rp 750,000');
+        $from('81.2.69.1')->get($page)->assertOk()->assertSee('GBP 69.00');
+        $from('36.66.1.1')->get($page)->assertOk()->assertSee('Rp 750,000');
 
-        // A country without its own price gets the standard (US) price, and says so.
-        $this->withHeader('Accept-Language', 'de-DE')->get($page)->assertOk()
-            ->assertSee('USD 129.00')
-            ->assertSee("your country isn't listed", false);
+        // A country without its own price, or an address we can't place, gets the standard (US) price.
+        $from('5.9.1.1')->get($page)->assertOk()->assertSee('USD 129.00')->assertSee("We couldn't match your location", false);
+        $from('127.0.0.1')->get($page)->assertOk()->assertSee('USD 129.00');
     }
 
-    public function test_a_picked_country_wins_and_is_remembered(): void
+    public function test_visitors_cannot_choose_another_countrys_price(): void
     {
         $this->seed(ProductSeeder::class);
+        $this->fakeIpCountries(['81.2.69.1' => 'GB']);
         $page = route('products.show', 'web');
 
-        // Anything that isn't a priced country is ignored.
-        $this->withHeader('Accept-Language', 'en-GB')->get($page.'?country=<script>')->assertOk()
+        // No picker, and the old ways of choosing a country (link, cookie, browser language) are ignored.
+        $this->withServerVariables(['REMOTE_ADDR' => '81.2.69.1'])->withCookie('country', 'PH')
+            ->withHeader('Accept-Language', 'ms-MY')->get($page.'?country=MY')->assertOk()
             ->assertSee('GBP 69.00')
+            ->assertDontSee('RM 250.00')
+            ->assertDontSee('pricing-country', false)
             ->assertCookieMissing('country');
-
-        $this->withHeader('Accept-Language', 'en-GB')->get($page.'?country=sg')->assertOk()
-            ->assertSee('SGD 199.00')
-            ->assertCookie('country', 'SG');
-
-        $this->withCookie('country', 'PH')->withHeader('Accept-Language', 'en-GB')->get($page)->assertOk()
-            ->assertSee('PHP 2,500.00');
-
     }
 
-    public function test_the_proxy_country_header_is_used_when_configured(): void
+    public function test_the_proxy_country_header_is_used_only_when_configured(): void
     {
         $this->seed(ProductSeeder::class);
+        $this->fakeIpCountries(['81.2.69.1' => 'GB']);
         $page = route('products.show', 'web');
+        $request = fn () => $this->withServerVariables(['REMOTE_ADDR' => '81.2.69.1'])->withHeader('CF-IPCountry', 'KE');
 
-        // Not trusted until it is configured.
-        $this->withHeaders(['CF-IPCountry' => 'KE', 'Accept-Language' => 'en-GB'])->get($page)->assertSee('GBP 69.00');
+        // Not trusted until it is configured, because anyone can send it.
+        $request()->get($page)->assertSee('GBP 69.00');
 
         config(['hub.geo_country_header' => 'CF-IPCountry']);
-        $this->withHeaders(['CF-IPCountry' => 'KE', 'Accept-Language' => 'en-GB'])->get($page)->assertSee('KES 8,000.00');
+        $request()->get($page)->assertSee('KES 8,000.00');
     }
 
     public function test_products_without_packages_show_no_prices(): void

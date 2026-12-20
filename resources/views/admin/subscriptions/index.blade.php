@@ -9,8 +9,8 @@
                     <a href="{{ route('admin.subscriptions.edit', $subscription) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $subscription->user->name }}</a>
                     <p class="text-xs text-gray-500">{{ $subscription->user->email }}</p>
                 </td>
-                <td class="px-4 py-3 text-gray-700">{{ $subscription->product->name }}</td>
-                <td class="px-4 py-3 text-gray-700">{{ $subscription->plan?->name ?? '-' }}</td>
+                <td class="px-4 py-3 text-gray-700">{{ $subscription->product->name }}@if ($subscription->label)<p class="text-xs text-gray-500">{{ $subscription->label }}</p>@endif</td>
+                <td class="px-4 py-3 text-gray-700">{{ $subscription->plan?->name ?? '-' }}@if ($subscription->isTrialing())<p class="text-xs text-emerald-700">Free until {{ $subscription->trial_ends_at?->format('d/m/Y') }}</p>@endif</td>
                 <td class="px-4 py-3 text-gray-700">{{ config('hub.product_roles.'.$subscription->product->key.'.'.$subscription->account_role, $subscription->account_role ?? '-') }}</td>
                 <td class="px-4 py-3"><x-ui.badge :status="$subscription->status" /></td>
                 <td class="px-4 py-3 text-gray-700">{{ $subscription->end_date?->format('d/m/Y') ?? 'No end date' }}</td>

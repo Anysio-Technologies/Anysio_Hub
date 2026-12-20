@@ -22,6 +22,10 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable
     public const STATUS_ACTIVE = 'active';
     public const STATUS_INACTIVE = 'inactive';
 
+    /** Where the account's country came from. It is never taken from what the person types. */
+    public const COUNTRY_FROM_IP = 'ip';
+    public const COUNTRY_FROM_ADMIN = 'admin';
+
     protected $fillable = ['name', 'email', 'password', 'status'];
 
     protected $hidden = ['password', 'remember_token'];

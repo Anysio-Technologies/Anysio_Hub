@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Models\PlanPrice;
 use App\Models\Product;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -27,7 +29,12 @@ class PlanController extends Controller
 
     public function store(Request $request, Product $product): RedirectResponse
     {
-        $product->plans()->create($this->validated($request));
+        $plan = DB::transaction(function () use ($request, $product) {
+            $plan = $product->plans()->create($this->validated($request));
+            $this->syncPrices($plan, $request);
+
+            return $plan;
+        });
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Plan added.');
     }
@@ -39,7 +46,10 @@ class PlanController extends Controller
 
     public function update(Request $request, Plan $plan): RedirectResponse
     {
-        $plan->update($this->validated($request, $plan));
+        DB::transaction(function () use ($request, $plan) {
+            $plan->update($this->validated($request, $plan));
+            $this->syncPrices($plan, $request);
+        });
 
         return redirect()->route('admin.products.edit', $plan->product_id)->with('success', 'Plan saved.');
     }
@@ -53,6 +63,11 @@ class PlanController extends Controller
             'price' => ['required', 'numeric', 'min:0', 'max:9999999'],
             'commission_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'status' => ['required', Rule::in(['active', 'inactive'])],
+            'trial_days' => ['nullable', 'integer', 'min:0', 'max:365'],
+            'is_public' => ['sometimes', 'boolean'],
+            'prices' => ['array'],
+            'prices.*.currency' => ['nullable', 'required_with:prices.*.amount', 'string', 'size:3', 'alpha'],
+            'prices.*.amount' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'limits' => ['array'],
             'limits.base_lease' => ['nullable', 'integer', 'min:0'],
             'limits.max_lease_limit' => ['nullable', 'integer', 'min:0'],
@@ -72,7 +87,28 @@ class PlanController extends Controller
             // Stored like PMS: 5% is saved as 500.
             'commission_rate' => (int) round($data['commission_rate'] * 100),
             'status' => $data['status'],
+            'trial_days' => (int) ($data['trial_days'] ?? 0),
+            'is_public' => $request->boolean('is_public', true),
             'limits' => array_map(fn ($v) => (int) $v, array_filter($limits, fn ($v) => $v !== null && $v !== '')),
         ];
+    }
+
+    /**
+     * Country prices from the form: prices[MY][currency]=MYR, prices[MY][amount]=250. A country left
+     * empty has no price of its own. Existing subscriptions keep the price they started with.
+     */
+    private function syncPrices(Plan $plan, Request $request): void
+    {
+        $allowed = array_merge(array_keys(config('product_pricing.countries', [])), [PlanPrice::ANY_COUNTRY]);
+        $keep = [];
+        foreach ((array) $request->input('prices', []) as $country => $row) {
+            if (! in_array($country, $allowed, true) || ! is_array($row) || ($row['amount'] ?? '') === '' || ($row['amount'] ?? null) === null) {
+                continue;
+            }
+            $currency = strtoupper((string) $row['currency']);
+            $plan->prices()->updateOrCreate(['country' => $country], ['currency' => $currency, 'amount' => Money::toMinor($row['amount'], $currency)]);
+            $keep[] = $country;
+        }
+        $plan->prices()->whereNotIn('country', $keep)->delete();
     }
 }

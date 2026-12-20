@@ -2,35 +2,33 @@
 
 namespace App\Services;
 
+use App\Models\Plan;
+use App\Models\PlanPrice;
+use App\Support\Money;
+
 /**
  * Packages for a product's public page, priced for one country (config/product_pricing.php).
  * Shows the normal price in that country's currency; a country without its own price gets the
- * product's default country price.
+ * product's default country price. A package linked to a Hub plan ('plan' => ref_code) shows that
+ * plan's country prices, which are what the customer is billed.
  */
 class ProductPricing
 {
+    /** @var array<string, ?Plan> */
+    private array $plans = [];
+
     /** @return list<string> countries with a price for this product */
     public function countries(string $productKey): array
     {
         $codes = [];
         foreach (config("product_pricing.$productKey.packages", []) as $package) {
             $codes = array_merge($codes, array_keys($package['prices'] ?? []));
+            if ($plan = $this->plan($package)) {
+                $codes = array_merge($codes, $plan->prices->pluck('country')->reject(PlanPrice::ANY_COUNTRY)->all());
+            }
         }
 
         return array_values(array_unique($codes));
-    }
-
-    /** @return array<string, string> country code => name, sorted by name, for the picker */
-    public function countryOptions(string $productKey): array
-    {
-        $names = config('product_pricing.countries', []);
-        $options = [];
-        foreach ($this->countries($productKey) as $code) {
-            $options[$code] = $names[$code] ?? $code;
-        }
-        asort($options);
-
-        return $options;
     }
 
     /**
@@ -51,7 +49,13 @@ class ProductPricing
 
         $packages = [];
         foreach ($config['packages'] as $package) {
-            $price = $package['prices'][$used] ?? $package['prices'][$default] ?? null;
+            if (($plan = $this->plan($package)) && $plan->prices->isNotEmpty()) {
+                // The Hub plan's price; the same rule billing uses (Plan::priceFor).
+                $billed = $plan->priceFor($country ?? $default);
+                $price = ['currency' => $billed['currency'], 'amount' => Money::toUnits($billed['amount'], $billed['currency'])];
+            } else {
+                $price = $package['prices'][$used] ?? $package['prices'][$default] ?? null;
+            }
             if ($price === null) {
                 continue;
             }
@@ -75,6 +79,16 @@ class ProductPricing
             'fallback' => $country === null,
             'packages' => $packages,
         ];
+    }
+
+    private function plan(array $package): ?Plan
+    {
+        $code = $package['plan'] ?? null;
+        if (blank($code)) {
+            return null;
+        }
+
+        return $this->plans[$code] ??= Plan::with('prices')->active()->where('ref_code', $code)->first();
     }
 
     /** "RM 250.00", "Rp 750,000", "GBP 69.00". */

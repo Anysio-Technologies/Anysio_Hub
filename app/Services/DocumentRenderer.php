@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Support\Money;
+
 use App\Enums\PaymentMethod;
 use App\Models\DocumentTemplate;
 use App\Models\SubscriptionInvoice;
@@ -36,8 +38,8 @@ class DocumentRenderer
     {
         $invoice = $payment->invoice;
         $date = ($payment->payment_date ?? $payment->reviewed_at ?? $payment->created_at)?->format('d/m/Y') ?? '—';
-        $paid = $this->money($payment->amount);
-        $total = $this->money($invoice->total_amount);
+        $paid = $this->money($payment->amount, $invoice->currency);
+        $total = $this->money($invoice->total_amount, $invoice->currency);
         $variables = array_merge($this->invoiceVariables($invoice), [
             'receipt_number' => $receiptNo, 'receipt_no' => $receiptNo,
             'issue_date' => $date, 'payment_date' => $date, 'receipt_date' => $date,
@@ -70,9 +72,12 @@ class DocumentRenderer
             'invoice_duedate' => $invoice->due_date?->format('d/m/Y') ?? 'N/A',
             'invoice_status' => strtoupper($invoice->status),
             'remarks' => '—',
-            'total_amount' => $this->money($invoice->total_amount),
-            'amount_paid' => $this->money($invoice->amount_paid),
-            'amount_balance' => $this->money($invoice->amount_balance),
+            'total_amount' => $this->money($invoice->total_amount, $invoice->currency),
+            'amount_paid' => $this->money($invoice->amount_paid, $invoice->currency),
+            'amount_balance' => $this->money($invoice->amount_balance, $invoice->currency),
+            // Templates that write the currency themselves use these instead of a fixed "RM".
+            'currency' => $invoice->currency,
+            'currency_prefix' => trim(Money::prefix($invoice->currency)),
             'tenant_name' => $customer?->name, 'user_name' => $customer?->name,
             'tenant_phone' => $phone, 'user_phone' => $phone,
             'tenant_email' => $customer?->email, 'user_email' => $customer?->email,
@@ -88,7 +93,7 @@ class DocumentRenderer
 
     private function rows(SubscriptionInvoice $invoice): string
     {
-        $amount = 'RM '.$this->money($invoice->total_amount);
+        $amount = Money::format($invoice->total_amount, $invoice->currency);
         $description = e($invoice->description ?: 'Subscription');
 
         return '<tr style="border-bottom: 1px solid #e2e8f0;">'
@@ -166,8 +171,9 @@ class DocumentRenderer
         return $out;
     }
 
-    private function money(int $sen): string
+    /** "1,234.00" without the prefix, as PMS templates put "RM" in front themselves. */
+    private function money(int $amount, string $currency = Money::DEFAULT_CURRENCY): string
     {
-        return number_format($sen / 100, 2);
+        return number_format(Money::toUnits($amount, $currency), Money::decimals($currency));
     }
 }

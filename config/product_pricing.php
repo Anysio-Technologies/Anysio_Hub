@@ -45,10 +45,15 @@ return [
         'packages' => [
             [
                 'key' => 'website',
+                // The Hub plan customers get with this package. Once it exists its country prices (Admin ->
+                // Products -> Anysio Web -> plan) are shown here, so the page and the invoice always agree.
+                // The prices below are the starting values the ProductSeeder copies into it.
+                'plan' => 'WEB-MONTHLY',
                 'name' => 'Website plan',
                 'text' => 'One information website or landing page for your business, built and managed by you.',
                 'interval' => 'month',
                 'trial' => 'First month free',
+                'trial_days' => 30,
                 'features' => [
                     'Build your own pages from ready-made sections',
                     'Modern templates that work on phones and computers',

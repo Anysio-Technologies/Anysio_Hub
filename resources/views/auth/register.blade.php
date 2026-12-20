@@ -24,6 +24,12 @@
         </div>
 
         <div>
+            <p class="block text-sm font-medium text-gray-700">Country</p>
+            <p class="mt-1 text-sm text-slate-900" data-country>{{ $countryName ?? 'We could not tell from your location. Anysio will confirm it with you.' }}</p>
+            <p class="mt-1 text-xs text-gray-500">Taken from where you are signing up from. It decides your prices and currency, so it can't be changed here. Wrong? Contact Anysio after signing up.</p>
+        </div>
+
+        <div>
             <x-form.input-label for="plan_code" value="Plan code" :required="true" info="The reference code Anysio gave you for your {{ $product->name }} plan." />
             <x-form.text-input id="plan_code" class="mt-1" type="text" name="plan_code" :value="old('plan_code', $planCode)" required autocomplete="off" />
             <x-form.input-error :messages="$errors->get('plan_code')" class="mt-2" />

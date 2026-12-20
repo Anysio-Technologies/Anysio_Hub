@@ -57,6 +57,9 @@
 @endif
 <a class="ghost" href="{{ route('demo.create', ['product' => $product->key]) }}" style="{{ $ghost }};gap:10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg> Book a demo</a>
 <a class="ghost" href="#features" style="{{ $ghost }}">See what it does</a>
+@if ($pricing)
+<a class="ghost" href="#pricing" style="{{ $ghost }}">See prices</a>
+@endif
 </div>
 @if (! empty($page['audience']))
 <div class="up d4" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px">
@@ -75,6 +78,10 @@
 </div>
 </div>
 </section>
+
+@if (! empty($page['explainer']))
+@include('products.partials.explainer', ['explainer' => $page['explainer']])
+@endif
 
 @if (! empty($page['features']))
 {{-- Features --}}
@@ -102,24 +109,8 @@
 </section>
 @endif
 
-@if (! empty($page['offer']))
-{{-- Price and free period --}}
-<section id="offer" style="background:#fff;border-top:1px solid #e5e7eb">
-<div style="max-width:1200px;margin:0 auto;box-sizing:border-box;padding:80px clamp(16px,4vw,32px)">
-<div class="rv" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px;align-items:center;padding:clamp(28px,4vw,48px);border-radius:20px;background:#eef2ff;border:1px solid #c7d2fe">
-<div style="display:flex;flex-direction:column;gap:14px">
-<p style="margin:0;{{ $label }}">Pricing</p>
-<h2 style="margin:0;font-size:clamp(30px,3.6vw,42px);line-height:1.1;font-weight:800;letter-spacing:-.03em;color:#0f172a">{{ $page['offer']['title'] }}</h2>
-<p style="margin:0;max-width:52ch;font-size:17px;line-height:28px;color:#4b5563">{{ $page['offer']['text'] }}</p>
-</div>
-<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px">
-@foreach ($page['offer']['points'] ?? [] as $point)
-<li style="display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:25px;font-weight:600;color:#1e293b"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:3px"><path d="M5 12l5 5 9-10"></path></svg><span>{{ $point }}</span></li>
-@endforeach
-</ul>
-</div>
-</div>
-</section>
+@if ($pricing)
+@include('products.partials.packages')
 @endif
 
 @if (! empty($page['steps']))

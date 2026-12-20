@@ -11,8 +11,10 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Geo\IpCountry;
 use App\Services\PlanCodeService;
+use App\Services\ProductPricing;
 use App\Services\RegistrationService;
 use App\Support\SafeUrl;
+use App\Support\VisitorCountry;
 use App\Support\WhatsApp;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -51,7 +53,7 @@ class RegisteredUserController extends Controller
      * A live product with product_pages.<key>.hub_signup (Anysio Web) keeps sign-up on the Hub's own
      * form, so the password is only ever typed on the Hub; afterwards the person is sent into the product.
      */
-    public function createForProduct(Request $request, Product $product): View|RedirectResponse
+    public function createForProduct(Request $request, Product $product, ProductPricing $pricing): View|RedirectResponse
     {
         abort_unless($product->isLive(), 404);
 
@@ -72,9 +74,19 @@ class RegisteredUserController extends Controller
             return redirect()->away($link);
         }
 
+        $country = app(IpCountry::class)->forRequest($request);
+
+        // "Get started" without a package: choose one first. "I have a package code" sends plan= empty.
+        if ($hubSignup && ! $request->has('plan')) {
+            $packages = $pricing->forCountry($product->key, VisitorCountry::resolve($request, $pricing->countries($product->key)));
+            if ($packages && collect($packages['packages'])->whereNotNull('code')->isNotEmpty()) {
+                return view('auth.choose-plan', ['product' => $product, 'pricing' => $packages]);
+            }
+        }
+
         return view('auth.register', [
             'product' => $product,
-            'countryName' => $this->countryName(app(IpCountry::class)->forRequest($request)),
+            'countryName' => $this->countryName($country),
             'planCode' => $request->query('plan'),
             'roles' => config('hub.product_roles.'.$product->key, []),
             'legalDocuments' => LegalDocument::current(),

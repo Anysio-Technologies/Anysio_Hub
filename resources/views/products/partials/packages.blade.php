@@ -35,8 +35,13 @@
 @endforeach
 </ul>
 @if ($product->isLive())
+@php($packageLink = $package['code'] ? ['product' => $product->key, 'plan' => $package['code']] : ['product' => $product->key])
 @guest
-<a class="btn" href="{{ route('register.product', $product->key) }}" style="margin-top:auto;display:inline-flex;align-items:center;justify-content:center;min-height:48px;box-sizing:border-box;padding:0 24px;border-radius:8px;background:#4f46e5;color:#fff;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none">{{ $page['get_started_label'] ?? 'Get started' }}</a>
+<a class="btn" data-package="{{ $package['code'] }}" href="{{ route('register.product', $packageLink) }}" style="margin-top:auto;display:inline-flex;align-items:center;justify-content:center;min-height:48px;box-sizing:border-box;padding:0 24px;border-radius:8px;background:#4f46e5;color:#fff;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none">{{ $page['get_started_label'] ?? 'Get started' }}</a>
+@else
+@if ($package['code'] && $product->url)
+<a class="btn" data-package="{{ $package['code'] }}" href="{{ route('products.add', $packageLink) }}" style="margin-top:auto;display:inline-flex;align-items:center;justify-content:center;min-height:48px;box-sizing:border-box;padding:0 24px;border-radius:8px;background:#4f46e5;color:#fff;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none">Add to my account</a>
+@endif
 @endguest
 @endif
 </article>

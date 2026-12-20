@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AddProductController;
 use App\Http\Controllers\AdsTxtController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\Admin;
@@ -18,6 +19,10 @@ Route::get('sso/logout', [HomeController::class, 'productLogout'])->name('sso.lo
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [HomeController::class, 'dashboard'])->name('dashboard');
+
+    // An existing Anysio account adds another product with a package code.
+    Route::get('products/{product:key}/add', [AddProductController::class, 'create'])->name('products.add');
+    Route::post('products/{product:key}/add', [AddProductController::class, 'store'])->middleware('throttle:10,1')->name('products.add.store');
 
     Route::get('account', [AccountController::class, 'edit'])->name('account.edit');
     Route::patch('account', [AccountController::class, 'update'])->name('account.update');

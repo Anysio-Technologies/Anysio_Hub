@@ -1,7 +1,15 @@
 <x-guest-layout>
     <p class="text-xs font-semibold uppercase tracking-widest text-indigo-600">{{ $product->name }}</p>
     <h1 class="mb-1 mt-1 text-2xl font-bold text-slate-900">Create your {{ $product->name }} account</h1>
-    <p class="mb-6 text-sm text-gray-500">This is an Anysio account. Later you can use the same account for every other Anysio product.</p>
+    <p class="mb-4 text-sm text-gray-500">This is an Anysio account. Later you can use the same account for every other Anysio product.</p>
+
+    {{-- One account for every product: someone who already has one signs in and adds this product to it. --}}
+    <div class="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700" data-existing-account>
+        <p class="font-semibold text-slate-800">Already have an Anysio account?</p>
+        <p class="mt-1">Sign in and add {{ $product->name }} to it, so you keep one account.</p>
+        <a class="mt-2 inline-block font-semibold uppercase tracking-wide text-indigo-600 hover:text-indigo-800"
+            href="{{ route('products.add', array_filter(['product' => $product->key, 'plan' => $planCode])) }}">Sign in with my Anysio account</a>
+    </div>
 
     <x-form.form method="POST" action="{{ route('register') }}" :focus-errors="true" class="space-y-4">
         <input type="hidden" name="product" value="{{ $product->key }}">
@@ -30,7 +38,7 @@
         </div>
 
         <div>
-            <x-form.input-label for="plan_code" value="Plan code" :required="true" info="The reference code Anysio gave you for your {{ $product->name }} plan." />
+            <x-form.input-label for="plan_code" value="Package code" :required="true" info="Filled in from the package you chose, or type the code Anysio gave you." />
             <x-form.text-input id="plan_code" class="mt-1" type="text" name="plan_code" :value="old('plan_code', $planCode)" required autocomplete="off" />
             <x-form.input-error :messages="$errors->get('plan_code')" class="mt-2" />
         </div>
@@ -80,7 +88,7 @@
         </div>
 
         <div class="flex items-center justify-between gap-3 pt-2">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900" href="{{ route('login') }}">Already have an account?</a>
+            <a class="underline text-sm text-gray-600 hover:text-gray-900" href="{{ route('products.add', array_filter(['product' => $product->key, 'plan' => $planCode])) }}">Already have an account?</a>
             <x-form.primary-button loading="loading">Create account</x-form.primary-button>
         </div>
     </x-form.form>

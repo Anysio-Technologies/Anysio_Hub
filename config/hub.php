@@ -22,6 +22,11 @@ return [
     // that proxy: otherwise anyone could send the header. See App\Services\Geo\IpCountry.
     'geo_country_header' => env('HUB_GEO_COUNTRY_HEADER'),
 
+    // Local development only: on your own computer (or in Docker) the Hub sees a private address
+    // such as 127.0.0.1 or 172.18.0.1, which no IP database can place. This country is used for
+    // those addresses so you see the prices your customers see. Ignored in production.
+    'geo_local_country' => env('HUB_GEO_LOCAL_COUNTRY'),
+
     // IP-to-country database (.mmdb) used when there is no proxy header. The country decides which
     // prices a visitor sees and is saved on the account at sign-up for billing. `hub:geoip-update`
     // downloads it monthly; {year} and {month} in the URL are filled in. Default: DB-IP Lite

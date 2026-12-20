@@ -17,7 +17,10 @@ use Throwable;
  * 2. The IP address looked up in a local country database (config hub.geoip.database, an .mmdb file
  *    such as DB-IP Lite or MaxMind GeoLite2; `php artisan hub:geoip-update` downloads it).
  *
- * Null when neither knows, for example on a local or private network address.
+ * 3. Outside production only: for a private or local address (your own computer, Docker), the
+ *    country in config hub.geo_local_country, so local prices match what customers there see.
+ *
+ * Null when none of these knows.
  */
 class IpCountry
 {
@@ -32,7 +35,18 @@ class IpCountry
             return $country;
         }
 
-        return $this->forIp($request->ip());
+        return $this->forIp($request->ip()) ?? $this->localCountry($request->ip());
+    }
+
+    /** The configured development country for a private or local address; never in production. */
+    private function localCountry(?string $ip): ?string
+    {
+        if (! $ip || app()->isProduction() || ! filter_var($ip, FILTER_VALIDATE_IP)) {
+            return null;
+        }
+        $public = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+
+        return $public ? null : self::normalise(config('hub.geo_local_country'));
     }
 
     public function forIp(?string $ip): ?string

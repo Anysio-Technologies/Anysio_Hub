@@ -92,6 +92,24 @@ class AccountCountryTest extends TestCase
         $this->assertNull(IpCountry::normalise('<script>'));
     }
 
+    public function test_local_development_uses_the_configured_country_for_private_addresses_only(): void
+    {
+        config(['hub.geo_local_country' => 'my', 'hub.geoip.database' => '/nonexistent.mmdb']);
+        $lookup = new IpCountry;
+        $request = fn (string $ip) => \Illuminate\Http\Request::create('/', 'GET', server: ['REMOTE_ADDR' => $ip]);
+
+        $this->assertSame('MY', $lookup->forRequest($request('172.18.0.1')), 'Docker');
+        $this->assertSame('MY', $lookup->forRequest($request('127.0.0.1')), 'localhost');
+        $this->assertNull($lookup->forRequest($request('8.8.8.8')), 'A public address is never given the local country.');
+
+        config(['hub.geo_local_country' => null]);
+        $this->assertNull($lookup->forRequest($request('172.18.0.1')));
+
+        config(['hub.geo_local_country' => 'MY']);
+        $this->app->detectEnvironment(fn () => 'production');
+        $this->assertNull($lookup->forRequest($request('172.18.0.1')), 'Never in production.');
+    }
+
     public function test_a_bad_database_download_keeps_the_current_file(): void
     {
         $path = storage_path('framework/testing/geoip/country.mmdb');

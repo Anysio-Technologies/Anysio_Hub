@@ -149,7 +149,9 @@ cheaper country's price. Only a platform admin can change it (Admin -> Accounts 
 - Behind Cloudflare you can use its header instead: `HUB_GEO_COUNTRY_HEADER=CF-IPCountry`. Only set it when every
   request passes through Cloudflare, because anyone can send that header.
 - Behind a proxy or load balancer, set `TRUSTED_PROXIES` so the visitor's real IP is used.
-- On localhost the address is private, so the country is unknown and the standard (US) price shows.
+- On localhost or in Docker the address is private (127.0.0.1, 172.x), so no database can place it and the
+  standard (US) price shows. For local development set `HUB_GEO_LOCAL_COUNTRY=MY` (your country) to see that
+  country's prices. It only applies to private addresses and is ignored when `APP_ENV=production`.
 - A product's own sign-up form sends the customer's IP as `ip_address` to `POST /api/v1/accounts/register`.
 
 ## Package codes and country prices

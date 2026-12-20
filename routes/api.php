@@ -20,6 +20,7 @@ Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
         Route::get('accounts/{user}/subscriptions', [SubscriptionController::class, 'index'])->name('api.accounts.subscriptions.index');
         Route::post('accounts/{user}/subscriptions', [SubscriptionController::class, 'store'])->middleware('throttle:20,1')->name('api.accounts.subscriptions.store');
         Route::patch('accounts/{user}/subscriptions/{subscription}', [SubscriptionController::class, 'update'])->name('api.accounts.subscriptions.update');
+        Route::get('accounts/{user}/invoices', [SubscriptionController::class, 'invoices'])->name('api.accounts.invoices.index');
         Route::get('plan-codes/{code}', [SubscriptionController::class, 'preview'])->middleware('throttle:30,1')->name('api.plan-codes.show');
         Route::post('accounts/{user}/invoices/{invoice}/payments', [AccountController::class, 'submitPayment'])->middleware('throttle:20,1')->name('api.accounts.invoices.payments');
         Route::put('document-templates', [DocumentTemplateController::class, 'sync'])->middleware('throttle:20,1')->name('api.document-templates.sync');

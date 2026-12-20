@@ -123,6 +123,40 @@ class PackageCodeTest extends TestCase
         $this->assertTrue($subscription->end_date->isSameDay($trialEnd->copy()->addMonth()), 'The paid month starts when the free month ends.');
     }
 
+    public function test_product_lists_its_invoices_with_the_bank_account_to_pay_into(): void
+    {
+        config(['hub.billing.bank_name' => 'Maybank', 'hub.billing.bank_account_no' => '5140 1234 5678']);
+        $user = $this->account();
+        $subscription = app(PlanCodeService::class)->redeem($user, 'WEB-MONTHLY', $this->web, ['reference' => 'site_1']);
+        $this->travelTo($subscription->trial_ends_at->copy()->subDays(config('hub.renewal_notice_days')));
+        $this->artisan('subscriptions:renew')->assertSuccessful();
+        // Another product's invoice for the same account is not listed.
+        $pms = Product::where('key', 'pms')->firstOrFail();
+        $pmsPlan = Plan::create(['product_id' => $pms->id, 'ref_code' => 'PMS-M', 'name' => 'Monthly', 'price' => 9900, 'price_mode' => 'monthly', 'status' => 'active']);
+        app(SubscriptionService::class)->subscribe($user, $pmsPlan);
+        $this->assertSame(2, SubscriptionInvoice::where('user_id', $user->id)->count());
+
+        Passport::actingAsClient($this->client, ['accounts']);
+        $response = $this->getJson("/api/v1/accounts/{$user->id}/invoices")->assertOk();
+
+        $response->assertJsonCount(1, 'invoices')
+            ->assertJsonPath('invoices.0.product', 'web')
+            ->assertJsonPath('invoices.0.subscription_id', $subscription->id)
+            ->assertJsonPath('invoices.0.total_amount', 25000)
+            ->assertJsonPath('pay_to.bank_name', 'Maybank')
+            ->assertJsonPath('pay_to.bank_account_no', '5140 1234 5678');
+    }
+
+    public function test_product_client_can_send_webhooks_to_another_address(): void
+    {
+        $this->artisan('hub:product-client', ['product' => 'web', '--url' => 'http://anysio-web.localhost:8090', '--webhook-url' => 'http://web-app/hub/webhook'])
+            ->assertSuccessful();
+
+        $this->web->refresh();
+        $this->assertSame('http://anysio-web.localhost:8090', $this->web->url);
+        $this->assertSame('http://web-app/hub/webhook', $this->web->webhook_url);
+    }
+
     public function test_an_unpaid_free_month_pauses_access(): void
     {
         $subscription = app(PlanCodeService::class)->redeem($this->account(), 'WEB-MONTHLY', $this->web);

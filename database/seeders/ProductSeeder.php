@@ -26,5 +26,14 @@ class ProductSeeder extends Seeder
             'status' => Product::STATUS_COMING_SOON,
             'sort_order' => 2,
         ]);
+
+        Product::firstOrCreate(['key' => 'web'], [
+            'name' => 'Anysio Web',
+            'tagline' => 'Build your own website with your own data',
+            'description' => 'Create, design and manage your own business website, and share it at its own public link. First month free.',
+            'url' => env('HUB_WEB_URL'),
+            'status' => Product::STATUS_LIVE,
+            'sort_order' => 3,
+        ]);
     }
 }

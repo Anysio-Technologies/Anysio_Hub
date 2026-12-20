@@ -10,7 +10,7 @@ use Illuminate\View\View;
 
 /**
  * "Our services" in the public site's header: every visible Anysio product (to its details page),
- * plus the services we build to order (customised systems and websites), which start on WhatsApp.
+ * Anysio Web among them, plus the systems we build to order, which start on WhatsApp.
  */
 class ServicesMenu extends Component
 {
@@ -30,12 +30,6 @@ class ServicesMenu extends Component
                 'name' => __('Customised system'),
                 'text' => __('Software built around how your business works.'),
                 'href' => WhatsApp::link(__('Hi Anysio, I would like to ask about a customised system for my business.')),
-            ],
-            [
-                'key' => 'website',
-                'name' => __('Website'),
-                'text' => __('A website for your business, designed and run by us.'),
-                'href' => WhatsApp::link(__('Hi Anysio, I would like to ask about a website for my business.')),
             ],
         ];
     }

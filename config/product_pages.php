@@ -5,6 +5,10 @@
  * Keyed by the product's `key`. A product without an entry here gets a short page
  * built from its name, tagline and description in Admin -> Products.
  * Describe only what the product really does today.
+ *
+ * Optional keys: `signup_url` / `signup_whatsapp` change where "Get started" goes (see
+ * RegisteredUserController::createForProduct), `get_started_label` renames that button, and
+ * `offer` adds a short block about price and the free period.
  */
 
 return [
@@ -242,6 +246,103 @@ return [
             ['label' => 'Approved', 'title' => 'Ready to go', 'text' => 'It waits for its planned time.'],
             ['label' => 'Published', 'title' => 'Live', 'text' => 'Out on Facebook and Instagram, with the link saved.'],
             ['label' => 'Learn', 'title' => 'See the numbers', 'text' => 'Reach and engagement come back every hour.'],
+        ],
+    ],
+
+    'web' => [
+        'title' => 'Anysio Web · Build your own website with your own data',
+        'description' => 'Anysio Web is a website builder: create, design and manage your business website yourself, keep its content in your Anysio account, and share it at its own public link. First month free, then a monthly plan.',
+        'headline' => 'Build your own website with your own data.',
+        'lead' => 'Anysio Web lets you create, design and manage your business website yourself. Pick a template, add your own words, photos and details, and publish. Your site is kept safely in your Anysio account, and your customers visit it at its own public link.',
+        'audience' => ['Small businesses', 'Shops and restaurants', 'Guest houses and homestays', 'Schools and professional firms'],
+        // "Get started" (/register/web): an explicit sign-up link wins, then the product's own
+        // address in Admin -> Products (its /register page). Until Anysio Web has either, starting
+        // the free month opens a WhatsApp chat with the Anysio team.
+        'signup_url' => env('ANYSIO_WEB_SIGNUP_URL'),
+        'signup_whatsapp' => 'Hi Anysio, I would like to start my free month of Anysio Web.',
+        'get_started_label' => 'Start your free month',
+        'features_title' => 'Everything you need to run your own website',
+        'features' => [
+            [
+                'icon' => 'grid',
+                'title' => 'Build it yourself',
+                'text' => 'Put your site together from ready-made pages and sections, no code needed.',
+                'points' => [
+                    'Add pages such as Home, About, Services and Contact',
+                    'Build each page from sections: hero, about, services, gallery, contact and more',
+                    'Change the words, photos, prices and opening hours whenever you like',
+                    'Preview your changes before you publish them',
+                ],
+            ],
+            [
+                'icon' => 'image',
+                'title' => 'Modern, mobile-friendly templates',
+                'text' => 'Start from a template made for businesses like yours.',
+                'points' => [
+                    'Templates for shops, food, stays, schools, firms and trades',
+                    'Every template works on phones, tablets and computers',
+                    'Choose your colours, fonts and logo to match your brand',
+                    'Fast, clean pages that are easy to read',
+                ],
+            ],
+            [
+                'icon' => 'document',
+                'title' => 'Your own data',
+                'text' => 'Your website\'s content belongs to you and stays in one place.',
+                'points' => [
+                    'Pages, sections and settings are saved in your Anysio account',
+                    'Update your details once and every page shows them',
+                    'No files to upload or servers to look after',
+                ],
+            ],
+            [
+                'icon' => 'send',
+                'title' => 'Your own public link',
+                'text' => 'Share one address with your customers.',
+                'points' => [
+                    'Each site gets its own public link to share anywhere',
+                    'Visitors see only your published site, never your editor',
+                    'Contact and WhatsApp buttons bring customers straight to you',
+                ],
+            ],
+            [
+                'icon' => 'users',
+                'title' => 'You stay in control',
+                'text' => 'Create, change and manage your website whenever you need to.',
+                'points' => [
+                    'Sign in with your Anysio account',
+                    'Your company details come from your Anysio profile',
+                    'Billing for your site is in the same place as your other Anysio products',
+                ],
+            ],
+            [
+                'icon' => 'shield',
+                'title' => 'Hosted and looked after',
+                'text' => 'We run the website for you, so you can run your business.',
+                'points' => [
+                    'Hosting and security updates are included in your plan',
+                    'Secure https on every site',
+                    'Help from the Anysio team when you need it',
+                ],
+            ],
+        ],
+        // A short block about how to start paying for it.
+        'offer' => [
+            'title' => 'Your first month is free',
+            'text' => 'Try Anysio Web for a full month at no cost. If you like your website, keep it on a simple monthly plan.',
+            'points' => [
+                'Free for your first month',
+                'Then one monthly plan per website',
+                'Pay by bank transfer and upload your receipt in your Anysio account',
+            ],
+        ],
+        'steps_title' => 'From sign-up to a live website',
+        'steps' => [
+            ['label' => 'Start', 'title' => 'Start your free month', 'text' => 'Sign up with your Anysio account.'],
+            ['label' => 'Choose', 'title' => 'Pick a template', 'text' => 'One made for businesses like yours.'],
+            ['label' => 'Design', 'title' => 'Make it yours', 'text' => 'Your words, photos, colours and details.'],
+            ['label' => 'Publish', 'title' => 'Share your link', 'text' => 'Customers visit your site at its public link.'],
+            ['label' => 'Keep', 'title' => 'Keep it running', 'text' => 'Stay on a monthly plan after your free month.'],
         ],
     ],
 

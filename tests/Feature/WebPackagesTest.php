@@ -106,6 +106,22 @@ class WebPackagesTest extends TestCase
         $this->assertSame(1, $user->subscriptions()->where('product_id', $this->web->id)->count());
     }
 
+    public function test_an_existing_account_only_types_the_package_code_after_signing_in(): void
+    {
+        $user = User::factory()->create(['password' => 'password123']);
+
+        // From the register form: "Sign in with my Anysio account".
+        $this->get('/products/web/add?plan=WEB-MONTHLY')->assertRedirect(route('login', absolute: false));
+        $this->post('/login', ['email' => $user->email, 'password' => 'password123'])
+            ->assertRedirect(route('products.add', ['product' => 'web', 'plan' => 'WEB-MONTHLY']));
+
+        // Only the package code, already filled in: no name, email or password again.
+        $this->get('/products/web/add?plan=WEB-MONTHLY')->assertOk()
+            ->assertSee('value="WEB-MONTHLY"', false)
+            ->assertDontSee('name="password"', false)
+            ->assertDontSee('name="email"', false);
+    }
+
     public function test_signed_in_visitors_add_a_package_to_their_account(): void
     {
         $this->actingAs(User::factory()->create())->get('/products/web')->assertOk()

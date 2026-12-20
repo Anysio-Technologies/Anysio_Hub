@@ -137,6 +137,21 @@ in PMS to send them by hand. Every version is kept: an invoice keeps the layout 
 receipt the one in use when the payment was approved. Without templates the hub shows its own plain invoice
 and receipt.
 
+## Visitor country (prices and billing country)
+
+Product prices are shown for the country the visitor's **IP address** is in, and that country is saved on the
+account at sign-up (`users.country`, source `ip`). People can't pick another country, so nobody can sign up at a
+cheaper country's price. Only a platform admin can change it (Admin -> Accounts -> account, source `admin`).
+
+- Download the IP-to-country database once, then the scheduler refreshes it monthly:
+  `docker compose exec app php artisan hub:geoip-update` (DB-IP Lite by default, saved to
+  `storage/app/geoip/country.mmdb`; set `HUB_GEOIP_DOWNLOAD_URL` / `HUB_GEOIP_DATABASE` to use another, e.g. MaxMind GeoLite2).
+- Behind Cloudflare you can use its header instead: `HUB_GEO_COUNTRY_HEADER=CF-IPCountry`. Only set it when every
+  request passes through Cloudflare, because anyone can send that header.
+- Behind a proxy or load balancer, set `TRUSTED_PROXIES` so the visitor's real IP is used.
+- On localhost the address is private, so the country is unknown and the standard (US) price shows.
+- A product's own sign-up form sends the customer's IP as `ip_address` to `POST /api/v1/accounts/register`.
+
 ## Background work (required in production)
 
     php artisan queue:work          # sends product webhooks (retries up to 6 times)

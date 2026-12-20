@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
+use App\Services\Geo\IpCountry;
 use App\Services\InvitationService;
 use App\Services\RegistrationService;
 use App\Services\SubscriptionService;
@@ -38,9 +39,11 @@ class AccountController extends Controller
 
     /**
      * A product's own sign-up form creates the Anysio account here, so the person can then sign in
-     * with the one Hub login. A plan code must belong to the calling product.
+     * with the one Hub login. A plan code must belong to the calling product. The product sends the
+     * customer's own IP address (ip_address), which gives the account its country; the request itself
+     * comes from the product's server, so its address says nothing about the customer.
      */
-    public function register(Request $request, RegistrationService $registration): JsonResponse
+    public function register(Request $request, RegistrationService $registration, IpCountry $ipCountry): JsonResponse
     {
         /** @var Product $product */
         $product = $request->attributes->get('product');
@@ -53,6 +56,7 @@ class AccountController extends Controller
             'plan_code' => ['nullable', 'string', 'max:100'],
             'account_role' => ['nullable', 'string', 'max:50'],
             'terms_accepted' => ['accepted'],
+            'ip_address' => ['nullable', 'ip'],
         ], [
             'email.unique' => 'This email already has an Anysio account. Sign in instead, or use "Forgot your password?".',
         ]);
@@ -77,7 +81,8 @@ class AccountController extends Controller
             'company_name' => $data['company_name'] ?? null,
             'plan' => $plan,
             'account_role' => $plan && $roles !== [] ? $data['account_role'] : null,
-        ], $request->ip());
+            'country' => $ipCountry->forIp($data['ip_address'] ?? null),
+        ], $data['ip_address'] ?? $request->ip());
 
         event(new Registered($user));
 

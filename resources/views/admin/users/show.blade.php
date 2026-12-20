@@ -32,6 +32,17 @@
                         <option value="inactive" @selected(old('status', $user->status) === 'inactive')>Inactive (cannot sign in to any product)</option>
                     </select>
                 </div>
+                <div>
+                    @php($countries = config('product_pricing.countries', []) + ($user->country ? [$user->country => $user->country] : []))
+                    <x-form.input-label for="country" value="Country" info="Decides the prices and currency this account is billed in. Set from the IP address at sign-up{{ $user->country_source === 'admin' ? '; last changed by an admin' : '' }}." />
+                    <select id="country" name="country" class="mt-1 h-[38px] w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <option value="">Not known</option>
+                        @foreach (collect($countries)->sort() as $code => $name)
+                            <option value="{{ $code }}" @selected(old('country', $user->country) === $code)>{{ $name }} ({{ $code }})</option>
+                        @endforeach
+                    </select>
+                    <x-form.input-error :messages="$errors->get('country')" class="mt-2" />
+                </div>
                 <label class="flex items-center gap-2 text-sm text-gray-700">
                     <input type="hidden" name="email_verified" value="0">
                     <x-form.checkbox name="email_verified" value="1" :checked="old('email_verified', $user->email_verified_at !== null)" />

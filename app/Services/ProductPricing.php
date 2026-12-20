@@ -20,19 +20,6 @@ class ProductPricing
         return array_values(array_unique($codes));
     }
 
-    /** @return array<string, string> country code => name, sorted by name, for the picker */
-    public function countryOptions(string $productKey): array
-    {
-        $names = config('product_pricing.countries', []);
-        $options = [];
-        foreach ($this->countries($productKey) as $code) {
-            $options[$code] = $names[$code] ?? $code;
-        }
-        asort($options);
-
-        return $options;
-    }
-
     /**
      * @return null|array{country: string, country_name: string, fallback: bool,
      *     packages: list<array{key: string, name: string, text: ?string, trial: ?string, interval: string,

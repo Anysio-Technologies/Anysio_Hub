@@ -15,7 +15,8 @@ class RegistrationService
     public function __construct(private readonly SubscriptionService $subscriptions) {}
 
     /**
-     * @param  array{name: string, email: string, password: string, company_name?: ?string, plan?: ?Plan, account_role?: ?string}  $data
+     * @param  array{name: string, email: string, password: string, company_name?: ?string, plan?: ?Plan, account_role?: ?string, country?: ?string}  $data
+     *     country: worked out from the sign-up IP address (App\Services\Geo\IpCountry), never typed by the person.
      */
     public function register(array $data, ?string $ipAddress = null): User
     {
@@ -26,6 +27,10 @@ class RegistrationService
                 'password' => $data['password'],
                 'status' => User::STATUS_ACTIVE,
             ]);
+            if (filled($data['country'] ?? null)) {
+                // Not mass assignable: it decides the account's prices.
+                $user->forceFill(['country' => $data['country'], 'country_source' => User::COUNTRY_FROM_IP])->save();
+            }
 
             $this->recordConsents($user, $ipAddress);
 

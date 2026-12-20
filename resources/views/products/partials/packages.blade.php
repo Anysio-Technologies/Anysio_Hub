@@ -1,6 +1,7 @@
 {{--
-    Packages for this product at the normal price, in the visitor's country currency
-    (App\Services\ProductPricing). The country picker reloads the page with ?country=.
+    Packages for this product at the normal price, in the currency of the country the visitor's IP
+    address is in (App\Services\ProductPricing, App\Services\Geo\IpCountry). There is no country
+    picker on purpose: the price shown is the price the account is billed at.
 --}}
 <section id="pricing" style="background:#fff;border-top:1px solid #e5e7eb">
 <div style="max-width:1200px;margin:0 auto;box-sizing:border-box;padding:96px clamp(16px,4vw,32px)">
@@ -8,21 +9,8 @@
 <div style="display:flex;flex-direction:column;gap:14px;max-width:640px">
 <p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#4338ca">Packages</p>
 <h2 style="margin:0;font-size:clamp(32px,4vw,46px);line-height:1.1;font-weight:800;letter-spacing:-.03em;color:#0f172a">Simple monthly pricing</h2>
-<p style="margin:0;font-size:17px;line-height:28px;color:#4b5563">Prices in your local currency for <strong style="color:#1e293b">{{ $pricing['country_name'] }}</strong>@if ($pricing['fallback']) (your country isn't listed, so this is our standard price)@endif.</p>
+<p style="margin:0;font-size:17px;line-height:28px;color:#4b5563">@if ($pricing['fallback'])Our standard price. We couldn't match your location to a country with its own price.@else Prices in your local currency for <strong style="color:#1e293b">{{ $pricing['country_name'] }}</strong>, based on where you are visiting from.@endif</p>
 </div>
-@if (count($countryOptions) > 1)
-<form method="GET" action="{{ route('products.show', $product) }}#pricing" style="display:flex;flex-direction:column;gap:6px">
-<label for="pricing-country" style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6b7280">Country</label>
-<div style="display:flex;gap:8px">
-<select id="pricing-country" name="country" x-data x-on:change="$el.form.submit()" style="min-height:44px;min-width:220px;padding:0 36px 0 12px;border:1px solid #d1d5db;border-radius:8px;background-color:#fff;font:inherit;font-size:15px;color:#1e293b">
-@foreach ($countryOptions as $code => $name)
-<option value="{{ $code }}" @selected($code === $pricing['country'])>{{ $name }}</option>
-@endforeach
-</select>
-<noscript><button type="submit" style="min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#4f46e5;color:#fff;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase">Show</button></noscript>
-</div>
-</form>
-@endif
 </div>
 
 <div style="margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,420px));gap:20px">
@@ -54,5 +42,8 @@
 </article>
 @endforeach
 </div>
+@if (filled(config('hub.geoip.attribution')) && is_file((string) config('hub.geoip.database')))
+<p style="margin:24px 0 0;font-size:12px;color:#9ca3af">Location from your IP address by <a href="{{ config('hub.geoip.attribution_url') }}" rel="noopener" style="color:inherit">{{ config('hub.geoip.attribution') }}</a>.</p>
+@endif
 </div>
 </section>

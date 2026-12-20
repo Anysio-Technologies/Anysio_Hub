@@ -97,13 +97,18 @@ class UserController extends Controller
             'status' => ['required', Rule::in([User::STATUS_ACTIVE, User::STATUS_INACTIVE])],
             'is_platform_admin' => ['sometimes', 'boolean'],
             'email_verified' => ['sometimes', 'boolean'],
+            'country' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha', 'uppercase'],
         ]);
 
         if ($user->is($request->user()) && ($data['status'] !== User::STATUS_ACTIVE || ! $request->boolean('is_platform_admin'))) {
             return back()->with('error', 'You cannot deactivate yourself or remove your own admin access.');
         }
 
-        $user->fill(collect($data)->except(['is_platform_admin', 'email_verified'])->all());
+        $user->fill(collect($data)->except(['is_platform_admin', 'email_verified', 'country'])->all());
+        if ($request->has('country') && ($data['country'] ?? null) !== $user->country) {
+            $user->country = $data['country'] ?? null;
+            $user->country_source = $user->country ? User::COUNTRY_FROM_ADMIN : null;
+        }
         $user->is_platform_admin = $request->boolean('is_platform_admin');
         if ($request->has('email_verified')) {
             $user->email_verified_at = $request->boolean('email_verified') ? ($user->email_verified_at ?? now()) : null;

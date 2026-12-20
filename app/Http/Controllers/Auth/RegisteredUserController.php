@@ -7,6 +7,7 @@ use App\Models\LegalDocument;
 use App\Models\Plan;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Geo\IpCountry;
 use App\Services\RegistrationService;
 use App\Support\SafeUrl;
 use App\Support\WhatsApp;
@@ -64,13 +65,14 @@ class RegisteredUserController extends Controller
 
         return view('auth.register', [
             'product' => $product,
+            'countryName' => $this->countryName(app(IpCountry::class)->forRequest($request)),
             'planCode' => $request->query('plan'),
             'roles' => config('hub.product_roles.'.$product->key, []),
             'legalDocuments' => LegalDocument::current(),
         ]);
     }
 
-    public function store(Request $request, RegistrationService $registration): RedirectResponse
+    public function store(Request $request, RegistrationService $registration, IpCountry $ipCountry): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -109,6 +111,7 @@ class RegisteredUserController extends Controller
             'company_name' => $data['company_name'] ?? null,
             'plan' => $plan,
             'account_role' => $roles !== [] ? $data['account_role'] : null,
+            'country' => $ipCountry->forRequest($request),
         ], $request->ip());
 
         event(new Registered($user));
@@ -116,5 +119,10 @@ class RegisteredUserController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false));
+    }
+
+    private function countryName(?string $country): ?string
+    {
+        return $country ? config('product_pricing.countries.'.$country, $country) : null;
     }
 }

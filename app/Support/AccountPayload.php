@@ -22,6 +22,7 @@ final class AccountPayload
             'email' => $user->email,
             'email_verified_at' => $user->email_verified_at?->toIso8601String(),
             'status' => $user->status,
+            'country' => $user->country,
             'has_password' => $user->hasPassword(),
             'is_platform_admin' => (bool) $user->is_platform_admin,
             'updated_at' => $user->updated_at?->toIso8601String(),

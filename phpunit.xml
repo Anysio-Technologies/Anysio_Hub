@@ -22,6 +22,9 @@
         <server name="APP_ENV" value="testing" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file" force="true"/>
         <server name="APP_MAINTENANCE_DRIVER" value="file" force="true"/>
+        <!-- A local .env may set this for Docker (private addresses count as that country): tests must not see it. -->
+        <env name="HUB_GEO_LOCAL_COUNTRY" value="null" force="true"/>
+        <server name="HUB_GEO_LOCAL_COUNTRY" value="null" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <server name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>

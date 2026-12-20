@@ -17,6 +17,10 @@ return [
     // that have no self-service demo (see product_pages.*.demo).
     'whatsapp' => env('HUB_WHATSAPP', '601110880912'),
 
+    // Request header that carries the visitor's country (ISO 3166 alpha-2) from the proxy in front
+    // of the Hub, e.g. CF-IPCountry behind Cloudflare. Only used to pick which prices to show.
+    'geo_country_header' => env('HUB_GEO_COUNTRY_HEADER'),
+
     // PMS storage/app/private folder. `hub:import-pms` copies receipts still waiting for review from here.
     'pms_storage_path' => env('PMS_STORAGE_PATH'),
 

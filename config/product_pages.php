@@ -260,6 +260,9 @@ return [
         // address in Admin -> Products (its /register page). Until Anysio Web has either, starting
         // the free month opens a WhatsApp chat with the Anysio team.
         'signup_url' => env('ANYSIO_WEB_SIGNUP_URL'),
+        // Once Anysio Web has its address, sign-up stays on the Hub's own form (one Anysio account,
+        // password typed only here) and the new account is sent into Web's portal.
+        'hub_signup' => true,
         'signup_whatsapp' => 'Hi Anysio, I would like to start my free month of Anysio Web.',
         'get_started_label' => 'Start your free month',
         // A plain answer to "what is it?", shown before the features.

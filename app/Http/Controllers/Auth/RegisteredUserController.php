@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\HomeController;
 use App\Models\LegalDocument;
 use App\Models\Plan;
 use App\Models\PlanCode;
@@ -46,6 +47,9 @@ class RegisteredUserController extends Controller
      * sign-up form (its fields differ; the product creates the Anysio account through the API),
      * then a WhatsApp chat (product_pages.<key>.signup_whatsapp) for a product we still set up by
      * hand. Otherwise the Hub's own form is shown.
+     *
+     * A live product with product_pages.<key>.hub_signup (Anysio Web) keeps sign-up on the Hub's own
+     * form, so the password is only ever typed on the Hub; afterwards the person is sent into the product.
      */
     public function createForProduct(Request $request, Product $product): View|RedirectResponse
     {
@@ -58,11 +62,13 @@ class RegisteredUserController extends Controller
             return redirect()->away($page['signup_url']);
         }
 
-        if (filled($product->url)) {
+        $hubSignup = filled($product->url) && ($page['hub_signup'] ?? false);
+
+        if (filled($product->url) && ! $hubSignup) {
             return redirect()->away(rtrim($product->url, '/').'/register'.$query);
         }
 
-        if (filled($page['signup_whatsapp'] ?? null) && $link = WhatsApp::link($page['signup_whatsapp'])) {
+        if (! $hubSignup && filled($page['signup_whatsapp'] ?? null) && $link = WhatsApp::link($page['signup_whatsapp'])) {
             return redirect()->away($link);
         }
 
@@ -120,6 +126,12 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
         Auth::login($user);
         $request->session()->regenerate();
+
+        // Once the email is verified, the dashboard opens the product they signed up for, even when
+        // the account already had other products.
+        if ($plan?->product->launchUrl()) {
+            $request->session()->put(HomeController::LAUNCH_PRODUCT, $plan->product->key);
+        }
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

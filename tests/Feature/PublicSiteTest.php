@@ -181,9 +181,10 @@ class PublicSiteTest extends TestCase
         $this->seed(ProductSeeder::class);
         $web = Product::where('key', 'web')->firstOrFail();
 
-        // With its own address in Admin -> Products, sign-up stays on the Hub's own form (hub_signup).
+        // With its own address in Admin -> Products, sign-up stays on the Hub (hub_signup): choose a package first.
         $web->update(['url' => 'https://web.anysio.test']);
-        $this->get(route('register.product', 'web'))->assertOk()->assertSee('Create your Anysio Web account');
+        $this->get(route('register.product', 'web'))->assertOk()->assertSee('Choose your package');
+        $this->get(route('register.product', ['product' => 'web', 'plan' => 'WEB-MONTHLY']))->assertOk()->assertSee('Create your Anysio Web account');
 
         // Without hub_signup, the product's own sign-up page is used.
         config(['product_pages.web.hub_signup' => false]);

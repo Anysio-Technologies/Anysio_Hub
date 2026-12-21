@@ -233,6 +233,7 @@ class ProductApiTest extends TestCase
             preg_match('/^t=(\d+),v1=([a-f0-9]{64})$/', $request->header(WebhookSigner::HEADER)[0], $m);
 
             return $request->url() === 'https://pms.test/hub/webhook'
+                && $request->hasHeader('User-Agent', 'AnysioHub/1.0')
                 && hash_equals(hash_hmac('sha256', $m[1].'.'.$request->body(), str_repeat('s', 40)), $m[2]);
         });
     }

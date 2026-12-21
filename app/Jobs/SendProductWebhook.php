@@ -45,7 +45,9 @@ class SendProductWebhook implements ShouldQueue
             'data' => $this->data,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
-        Http::timeout(10)
+        // The live server's firewall answers 403 to PHP's default "GuzzleHttp" user agent.
+        Http::withUserAgent('AnysioHub/1.0')
+            ->timeout(10)
             ->withBody($body, 'application/json')
             ->withHeaders([WebhookSigner::HEADER => $signer->sign($body, $product->webhook_secret)])
             ->post($product->webhook_url)

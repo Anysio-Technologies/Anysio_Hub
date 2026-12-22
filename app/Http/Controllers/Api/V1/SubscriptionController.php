@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Subscription;
+use App\Models\SubscriptionInvoice;
 use App\Models\User;
 use App\Services\Geo\IpCountry;
 use App\Services\PlanCodeService;
@@ -58,6 +59,22 @@ class SubscriptionController extends Controller
             ->with(['plan', 'product'])->orderBy('created_at')->get();
 
         return response()->json(['subscriptions' => $subscriptions->map(fn (Subscription $s) => AccountPayload::subscription($s))->values()]);
+    }
+
+    /**
+     * This product's invoices for the account, newest first, and the bank account to pay into.
+     * Products show them (e.g. Anysio Web's payment pop-up); invoice.updated webhooks keep them current.
+     */
+    public function invoices(Request $request, User $user): JsonResponse
+    {
+        $invoices = SubscriptionInvoice::where('user_id', $user->id)
+            ->whereHas('subscription', fn ($query) => $query->where('product_id', $this->product($request)->id))
+            ->with(['subscription.product', 'payments'])->latest()->limit(100)->get();
+
+        return response()->json([
+            'invoices' => $invoices->map(fn (SubscriptionInvoice $invoice) => AccountPayload::invoice($invoice))->values(),
+            'pay_to' => config('hub.billing'),
+        ]);
     }
 
     /** Adds a subscription with a package code, e.g. for a new website. Sending the same reference again returns it. */

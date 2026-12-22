@@ -22,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 class SubscriptionService
 {
+    public const DEMO_USED_MESSAGE = 'The demo package can only be used once. Please choose another package.';
+
     /**
      * Start (or switch) a person's subscription to a plan. Free plans are active at once; a plan with
      * free trial days starts in its trial (once per person and product); other paid plans wait for
@@ -45,6 +47,10 @@ class SubscriptionService
 
             if ($subscription->exists && $subscription->grantsAccess() && $subscription->plan_id === $plan->id) {
                 return $subscription;
+            }
+
+            if ($plan->isDemo() && $subscription->exists) {
+                throw ValidationException::withMessages(['plan' => self::DEMO_USED_MESSAGE]);
             }
 
             $country = $options['country'] ?? $user->country;
@@ -97,6 +103,36 @@ class SubscriptionService
     public function hadTrial(User $user, string $productId): bool
     {
         return Subscription::where('product_id', $productId)->where('user_id', $user->id)->whereNotNull('trial_ends_at')->exists();
+    }
+
+    /** Plans a customer may pick for themselves: active and not the one-time demo. */
+    public function choosablePlans(int|string $productId): \Illuminate\Support\Collection
+    {
+        return Plan::where('product_id', $productId)->where('status', 'active')
+            ->orderBy('price')->get()->reject(fn (Plan $plan) => $plan->isDemo())->values();
+    }
+
+    /**
+     * A demo customer picks their paid plan (when the demo ends, or earlier). Paid customers change
+     * plans through the Anysio team, so their billing is untouched by this.
+     */
+    public function canChoosePlan(?Subscription $subscription): bool
+    {
+        return $subscription !== null && (bool) $subscription->plan?->isDemo()
+            && ! $subscription->invoices()->open()->exists();
+    }
+
+    /** Switch a demo customer to the plan they chose. A paid plan issues its first invoice as usual. */
+    public function choosePlan(Subscription $subscription, Plan $plan): Subscription
+    {
+        if (! $this->canChoosePlan($subscription)) {
+            throw ValidationException::withMessages(['plan_id' => 'Your plan can only be changed by the Anysio team.']);
+        }
+        if ($plan->product_id !== $subscription->product_id || ! $this->choosablePlans($plan->product_id)->contains('id', $plan->id)) {
+            throw ValidationException::withMessages(['plan_id' => 'Please choose one of the packages shown.']);
+        }
+
+        return $this->subscribe($subscription->user, $plan);
     }
 
     /** One open invoice per subscription at a time, so a renewal is never billed twice. */

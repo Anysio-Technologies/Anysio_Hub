@@ -23,7 +23,7 @@ return [
         // Self-service demo: people register on the demo site themselves. Products without this
         // entry book a demo by WhatsApp.
         'demo' => [
-            'register_url' => env('PMS_DEMO_REGISTER_URL', 'https://test-pms.anysio.com/register'),
+            'register_url' => env('PMS_DEMO_REGISTER_URL', 'https://pms.anysio.com/register'),
             'ref_code' => env('PMS_DEMO_REF_CODE', 'FORDE-MXQ4'),
             'question' => 'How do you manage your rentals?',
             // Each choice adds these to the demo site's register link, so it is picked there.

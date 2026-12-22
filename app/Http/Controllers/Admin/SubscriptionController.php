@@ -9,6 +9,7 @@ use App\Services\SubscriptionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SubscriptionController extends Controller
@@ -48,6 +49,9 @@ class SubscriptionController extends Controller
             'features' => ['array'],
             'features.*' => [Rule::in(array_keys(config('hub.product_features.'.$subscription->product->key, [])))],
         ]);
+        if (($data['plan_id'] ?? null) && $data['plan_id'] !== $subscription->plan_id && Plan::find($data['plan_id'])?->isDemo()) {
+            throw ValidationException::withMessages(['plan_id' => SubscriptionService::DEMO_USED_MESSAGE]);
+        }
         $data['features'] = array_values(array_unique($data['features'] ?? []));
         $subscription->update($data);
 

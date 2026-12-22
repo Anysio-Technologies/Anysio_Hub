@@ -16,6 +16,8 @@ class Plan extends Model
     public const MODE_MONTHLY = 'monthly';
     public const MODE_YEARLY = 'yearly';
 
+    public const LIMIT_DEMO = 'demo';
+
     protected $fillable = ['product_id', 'ref_code', 'name', 'price_mode', 'price', 'commission_rate', 'trial_days', 'is_public', 'limits', 'status'];
 
     protected function casts(): array
@@ -65,6 +67,15 @@ class Plan extends Model
     public function isCommissionBased(): bool
     {
         return $this->commission_rate > 0;
+    }
+
+    /**
+     * A demo plan is free for one period (a month on a monthly plan) and only for an account's first
+     * subscription: once it ends the customer must choose another plan. Marked in limits, so no column is needed.
+     */
+    public function isDemo(): bool
+    {
+        return (bool) ($this->limits[self::LIMIT_DEMO] ?? false);
     }
 
     public function limit(string $key, int $default = 0): int

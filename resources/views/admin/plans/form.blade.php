@@ -74,6 +74,13 @@
                 </div>
                 <x-form.input-error :messages="collect($errors->get('prices.*'))->flatten()->unique()->all()" class="mt-2" />
             </details>
+            <div>
+                <label class="flex items-center gap-2 text-sm text-gray-700">
+                    <x-form.checkbox name="is_demo" value="1" :checked="(bool) old('is_demo', $plan->isDemo())" />
+                    Demo plan: free for one period, only as an account's first plan. When it ends the customer chooses a paid plan.
+                </label>
+                <x-form.input-error :messages="$errors->get('is_demo')" class="mt-2" />
+            </div>
 
             @if ($product->key === 'pms')
                 <fieldset class="rounded-lg border border-gray-200 p-4">

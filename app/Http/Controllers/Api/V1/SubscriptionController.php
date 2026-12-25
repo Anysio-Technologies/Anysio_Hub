@@ -9,7 +9,10 @@ use App\Models\SubscriptionInvoice;
 use App\Models\User;
 use App\Services\Geo\IpCountry;
 use App\Services\PlanCodeService;
+use App\Services\SubscriptionService;
+use App\Services\TrialGuard;
 use App\Support\AccountPayload;
+use App\Support\TrialIdentifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -110,9 +113,7 @@ class SubscriptionController extends Controller
     public function update(Request $request, User $user, Subscription $subscription): JsonResponse
     {
         $product = $this->product($request);
-        if ($subscription->user_id !== $user->id || $subscription->product_id !== $product->id) {
-            return response()->json(['message' => 'This subscription does not belong to this account.'], 404);
-        }
+        $this->ensureOwned($product, $user, $subscription);
         $data = $request->validate([
             'reference' => ['sometimes', 'string', 'max:64', Rule::unique('subscriptions')
                 ->where('product_id', $product->id)->where('user_id', $user->id)->ignore($subscription->id)],
@@ -125,6 +126,38 @@ class SubscriptionController extends Controller
         $subscription->update($data);
 
         return response()->json(['subscription' => AccountPayload::subscription($subscription)]);
+    }
+
+    /**
+     * Before something goes live (Anysio Web: publishing), the product sends what identifies the business. In a
+     * free trial, `allowed` is false when another account already used one of them; `matched` says which types.
+     */
+    public function claimTrial(Request $request, User $user, Subscription $subscription, TrialGuard $trials): JsonResponse
+    {
+        $this->ensureOwned($this->product($request), $user, $subscription);
+        $data = $request->validate([
+            'identifiers' => ['required', 'array:'.implode(',', TrialIdentifier::PRODUCT_TYPES)],
+            'identifiers.*' => ['array', 'max:20'],
+            'identifiers.*.*' => ['string', 'max:255'],
+        ]);
+        $matched = $trials->claim($subscription, $data['identifiers']);
+
+        return response()->json(['allowed' => $matched === [], 'matched' => $matched]);
+    }
+
+    /** The customer wants to pay now, before the free trial ends. Asking again returns the same open invoice. */
+    public function payEarly(Request $request, User $user, Subscription $subscription, SubscriptionService $billing): JsonResponse
+    {
+        $this->ensureOwned($this->product($request), $user, $subscription);
+        $invoice = $billing->issueEarlyInvoice($subscription);
+
+        return response()->json(['invoice' => AccountPayload::invoice($invoice->fresh(['subscription.product', 'payments']))]);
+    }
+
+    private function ensureOwned(Product $product, User $user, Subscription $subscription): void
+    {
+        abort_unless($subscription->user_id === $user->id && $subscription->product_id === $product->id,
+            404, 'This subscription does not belong to this account.');
     }
 
     private function product(Request $request): Product

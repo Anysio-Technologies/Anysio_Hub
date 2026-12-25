@@ -178,6 +178,10 @@ cheaper country's price. Only a platform admin can change it (Admin -> Accounts 
 - **One subscription per website:** `subscriptions.reference` is the product's own id (Anysio Web site id), `label`
   its name. PMS keeps `''`, one per person. Product API: `GET plan-codes/{code}`, `GET|POST accounts/{user}/subscriptions`,
   `PATCH accounts/{user}/subscriptions/{subscription}`.
+- **Prepared accounts** (`PreparedAccountService`, `POST accounts/prepare`): Anysio sets up a website for a business before it
+  signs up. The account has a placeholder address (`...@no-email.invalid`), no password and no accepted terms, so nobody can sign in and
+  no email goes out. Its subscription is `trialing` without an end date: no invoice and no expiry until the free month
+  is started. To hand it over, enter the real email in Admin -> Users, email the password link, and start the free month.
 
 ## Background work (required in production)
 

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Geo\IpCountry;
 use App\Services\InvitationService;
 use App\Services\PlanCodeService;
+use App\Services\PreparedAccountService;
 use App\Services\RegistrationService;
 use App\Services\SubscriptionService;
 use App\Support\AccountPayload;
@@ -97,6 +98,26 @@ class AccountController extends Controller
             'user' => AccountPayload::user($user),
             'subscription' => $subscription ? AccountPayload::subscription($subscription) : null,
         ], 201);
+    }
+
+    /**
+     * Anysio sets a product up for a business before it signs up: an account nobody can sign in to yet, with a
+     * free trial that has not started. The same key always gives the same account.
+     */
+    public function prepare(Request $request, PreparedAccountService $prepared): JsonResponse
+    {
+        $data = $request->validate([
+            'key' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/'],
+            'name' => ['required', 'string', 'max:255'],
+            'country' => ['required', 'string', 'size:2', 'alpha', 'uppercase'],
+            'plan_code' => ['required', 'string', 'max:100'],
+        ]);
+        $subscription = $prepared->prepare($request->attributes->get('product'), $data['key'], $data['name'], $data['country'], $data['plan_code']);
+
+        return response()->json([
+            'user' => AccountPayload::user($subscription->user),
+            'subscription' => AccountPayload::subscription($subscription),
+        ], $subscription->wasRecentlyCreated ? 201 : 200);
     }
 
     public function show(Request $request, User $user): JsonResponse

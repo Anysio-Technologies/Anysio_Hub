@@ -40,6 +40,18 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable
         ];
     }
 
+    /**
+     * Saves where the person is when the account has no country yet (accounts older than country prices),
+     * so they are billed at the price they see. A country already saved is never changed here.
+     */
+    public function rememberCountry(?string $country): void
+    {
+        if ($this->country === null && $country !== null) {
+            // Not mass assignable: it decides the account's prices.
+            $this->forceFill(['country' => $country, 'country_source' => self::COUNTRY_FROM_IP])->save();
+        }
+    }
+
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;

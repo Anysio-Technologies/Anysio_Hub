@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Services\Geo\IpCountry;
 use App\Services\PlanCodeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Illuminate\View\View;
  */
 class AddProductController extends Controller
 {
-    public function create(Request $request, Product $product, PlanCodeService $planCodes): View|RedirectResponse
+    public function create(Request $request, Product $product, PlanCodeService $planCodes, IpCountry $ipCountry): View|RedirectResponse
     {
         abort_unless($product->isLive(), 404);
         $user = $request->user();
@@ -28,7 +29,7 @@ class AddProductController extends Controller
         $preview = null;
         if ($code !== '') {
             try {
-                $preview = $planCodes->preview($code, $product, $user->email, $user->country);
+                $preview = $planCodes->preview($code, $product, $user->email, $user->country ?? $ipCountry->forRequest($request));
             } catch (ValidationException) {
                 // The form shows the same "not valid" message when they confirm.
             }
@@ -37,7 +38,7 @@ class AddProductController extends Controller
         return view('account.add-product', ['product' => $product, 'planCode' => $code, 'preview' => $preview]);
     }
 
-    public function store(Request $request, Product $product, PlanCodeService $planCodes): RedirectResponse
+    public function store(Request $request, Product $product, PlanCodeService $planCodes, IpCountry $ipCountry): RedirectResponse
     {
         abort_unless($product->isLive(), 404);
         $data = $request->validate(['plan_code' => ['required', 'string', 'max:100']]);
@@ -48,6 +49,7 @@ class AddProductController extends Controller
         }
 
         $planCodes->throttle([$request->ip(), $user->id]);
+        $user->rememberCountry($ipCountry->forRequest($request));
         $planCodes->redeem($user, $data['plan_code'], $product, ['ip_address' => $request->ip()]);
 
         return $product->launchUrl()

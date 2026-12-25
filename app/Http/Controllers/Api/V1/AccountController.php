@@ -64,7 +64,7 @@ class AccountController extends Controller
             'email.unique' => 'This email already has an Anysio account. Sign in instead, or use "Forgot your password?".',
         ]);
         $data['email'] = mb_strtolower($data['email']);
-        $country = $ipCountry->forIp($data['ip_address'] ?? null);
+        $country = $ipCountry->forCustomerIp($data['ip_address'] ?? null);
 
         $plan = null;
         if (filled($data['plan_code'] ?? null)) {

@@ -34,7 +34,7 @@ class SubscriptionController extends Controller
             'email' => ['nullable', 'email'],
         ]);
         $user = filled($data['user_id'] ?? null) ? User::find($data['user_id']) : null;
-        $country = $user ? $user->country : $ipCountry->forIp($data['ip_address'] ?? null);
+        $country = $user?->country ?? $ipCountry->forCustomerIp($data['ip_address'] ?? null);
 
         $planCodes->throttle([$data['ip_address'] ?? null, $user?->id, 'preview:'.$this->product($request)->id]);
         $preview = $planCodes->preview($code, $this->product($request), $user?->email ?? ($data['email'] ?? null), $country);
@@ -78,7 +78,7 @@ class SubscriptionController extends Controller
     }
 
     /** Adds a subscription with a package code, e.g. for a new website. Sending the same reference again returns it. */
-    public function store(Request $request, User $user, PlanCodeService $planCodes): JsonResponse
+    public function store(Request $request, User $user, PlanCodeService $planCodes, IpCountry $ipCountry): JsonResponse
     {
         $product = $this->product($request);
         $data = $request->validate([
@@ -94,6 +94,7 @@ class SubscriptionController extends Controller
         }
 
         $planCodes->throttle([$data['ip_address'] ?? null, $user->id]);
+        $user->rememberCountry($ipCountry->forCustomerIp($data['ip_address'] ?? null));
         $subscription = $planCodes->redeem($user, $data['plan_code'], $product, [
             'reference' => $data['reference'],
             'label' => $data['label'] ?? null,

@@ -35,7 +35,13 @@ class IpCountry
             return $country;
         }
 
-        return $this->forIp($request->ip()) ?? $this->localCountry($request->ip());
+        return $this->forCustomerIp($request->ip());
+    }
+
+    /** For a customer's address, e.g. one a product sends to the API: like forIp, plus the development country. */
+    public function forCustomerIp(?string $ip): ?string
+    {
+        return $this->forIp($ip) ?? $this->localCountry($ip);
     }
 
     /** The configured development country for a private or local address; never in production. */

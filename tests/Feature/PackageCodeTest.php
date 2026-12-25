@@ -244,6 +244,48 @@ class PackageCodeTest extends TestCase
         $this->patchJson("/api/v1/accounts/{$other->id}/subscriptions/{$subscription->id}", ['label' => 'x'])->assertNotFound();
     }
 
+    public function test_an_older_account_without_a_country_gets_the_price_of_where_it_is(): void
+    {
+        $user = User::factory()->create();
+        Passport::actingAsClient($this->client, ['accounts']);
+
+        $this->getJson("/api/v1/plan-codes/WEB-MONTHLY?user_id={$user->id}&ip_address=175.140.1.1")->assertOk()->assertJsonPath('package.currency', 'MYR');
+        $this->assertNull($user->fresh()->country, 'Looking at a price saves nothing.');
+
+        $url = "/api/v1/accounts/{$user->id}/subscriptions";
+        $this->postJson($url, ['plan_code' => 'WEB-MONTHLY', 'reference' => 'site_1', 'ip_address' => '175.140.1.1'])->assertCreated()
+            ->assertJsonPath('subscription.currency', 'MYR')->assertJsonPath('subscription.price', 25000);
+        $this->assertSame('MY', $user->fresh()->country);
+        $this->assertSame(User::COUNTRY_FROM_IP, $user->fresh()->country_source);
+
+        // Once saved, being somewhere else does not change it.
+        $this->postJson($url, ['plan_code' => 'WEB-MONTHLY', 'reference' => 'site_2', 'ip_address' => '36.66.1.1'])->assertCreated()
+            ->assertJsonPath('subscription.currency', 'MYR');
+        $this->assertSame('MY', $user->fresh()->country);
+    }
+
+    public function test_adding_web_on_the_hub_gives_an_older_account_its_country(): void
+    {
+        $user = User::factory()->create();
+        $visit = $this->actingAs($user)->withServerVariables(['REMOTE_ADDR' => '175.140.1.1']);
+
+        $visit->get(route('products.add', ['product' => 'web', 'plan' => 'WEB-MONTHLY']))->assertOk()->assertSee('RM 250.00');
+        $visit->post(route('products.add.store', 'web'), ['plan_code' => 'WEB-MONTHLY'])->assertSessionHasNoErrors();
+
+        $this->assertSame('MY', $user->fresh()->country);
+        $this->assertSame('MYR', $user->subscriptions()->firstOrFail()->currency);
+    }
+
+    public function test_a_local_product_sending_a_private_address_uses_the_development_country(): void
+    {
+        config(['hub.geo_local_country' => 'MY']);
+        $user = User::factory()->create();
+        Passport::actingAsClient($this->client, ['accounts']);
+
+        $this->postJson("/api/v1/accounts/{$user->id}/subscriptions", ['plan_code' => 'WEB-MONTHLY', 'reference' => 'site_1', 'ip_address' => '172.18.0.1'])
+            ->assertCreated()->assertJsonPath('subscription.currency', 'MYR');
+    }
+
     public function test_hub_sign_up_form_takes_a_package_code(): void
     {
         $this->web->update(['url' => null]);

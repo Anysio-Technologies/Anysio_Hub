@@ -175,6 +175,12 @@ cheaper country's price. Only a platform admin can change it (Admin -> Accounts 
   used one of them. `POST .../invoice` lets the customer pay early; after a refusal the paid period starts on payment.
   Values are stored as HMACs with `APP_KEY` (`trial_claims`): changing that key forgets them. IP addresses are not used.
   Exception for a genuine customer: Admin -> Subscriptions -> subscription -> "Allow the free month".
+- **Prepared by Anysio:** a subscription that is `trialing` with no `end_date` and no `trial_ends_at` has not started its free
+  trial, so nothing runs out. When the customer takes over, set their email under Users and press Admin -> Subscriptions ->
+  subscription -> "Start free trial today".
+- **Managing inside the product:** Users and Subscriptions link to the product's own admin page for that subscription
+  (`hub.product_admin_paths`; Anysio Web: `/admin/websites/{reference}`). The same platform admin account signs in there;
+  products are told when `is_platform_admin` changes.
 - **One subscription per website:** `subscriptions.reference` is the product's own id (Anysio Web site id), `label`
   its name. PMS keeps `''`, one per person. Product API: `GET plan-codes/{code}`, `GET|POST accounts/{user}/subscriptions`,
   `PATCH accounts/{user}/subscriptions/{subscription}`.

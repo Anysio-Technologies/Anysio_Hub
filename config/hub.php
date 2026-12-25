@@ -65,6 +65,12 @@ return [
         ],
     ],
 
+    // The product's own admin page for one subscription, opened from Users and Subscriptions. {reference} is the
+    // subscription's reference (Anysio Web: the website id). Optional.
+    'product_admin_paths' => [
+        'web' => '/admin/websites/{reference}',
+    ],
+
     // What each product's own sign-up form asks for, shown where people choose a product. Optional.
     'sign_up_asks' => [
         'pms' => [

@@ -2,6 +2,9 @@
 <x-app-layout>
     <x-ui.page-header :title="$subscription->product->name.' · '.$subscription->user->name" :subtitle="$subscription->user->email">
         <x-slot name="actions">
+            @if ($url = $subscription->productAdminUrl())
+                <x-form.secondary-button href="{{ $url }}" target="_blank" rel="noopener">Manage in {{ $subscription->product->name }}</x-form.secondary-button>
+            @endif
             <a href="{{ route('admin.subscriptions.index') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-900">Back to subscriptions</a>
         </x-slot>
     </x-ui.page-header>
@@ -87,6 +90,16 @@
             </x-form.form>
         </x-ui.card>
 
+        <div class="space-y-6">
+        @if ($canStartTrial)
+            <x-ui.card title="Free trial" subtitle="Anysio prepared this for the customer. The free trial has not started, so nothing runs out yet.">
+                <p class="text-sm text-gray-600">Before handing it over, set the customer's real email under <a href="{{ route('admin.users.show', $subscription->user) }}" class="font-semibold text-indigo-600 hover:text-indigo-900">Users</a>.</p>
+                <x-form.form method="POST" :action="route('admin.subscriptions.trial', $subscription)" :autofocus="false" class="mt-4">
+                    <x-form.primary-button loading="loading">Start free trial today</x-form.primary-button>
+                </x-form.form>
+                <x-form.input-error :messages="$errors->get('trial')" class="mt-2" />
+            </x-ui.card>
+        @endif
         <x-ui.card title="Invoices">
             <form method="POST" action="{{ route('admin.subscriptions.invoice', $subscription) }}" class="mb-4 flex justify-end">
                 @csrf
@@ -138,5 +151,6 @@
                 @endforelse
             </ul>
         </x-ui.card>
+        </div>
     </div>
 </x-app-layout>

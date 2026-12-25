@@ -54,6 +54,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('subscriptions', [Admin\SubscriptionController::class, 'index'])->name('subscriptions.index');
         Route::get('subscriptions/{subscription}', [Admin\SubscriptionController::class, 'edit'])->name('subscriptions.edit');
         Route::put('subscriptions/{subscription}', [Admin\SubscriptionController::class, 'update'])->name('subscriptions.update');
+        Route::post('subscriptions/{subscription}/trial', [Admin\SubscriptionController::class, 'startTrial'])->name('subscriptions.trial');
         Route::post('subscriptions/{subscription}/invoice', [Admin\SubscriptionController::class, 'issueInvoice'])->name('subscriptions.invoice');
 
         Route::get('invoices', [Admin\InvoiceController::class, 'index'])->name('invoices.index');

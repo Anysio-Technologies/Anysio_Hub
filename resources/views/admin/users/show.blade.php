@@ -69,8 +69,13 @@
                 <ul class="divide-y divide-gray-100 text-sm">
                     @forelse ($user->subscriptions as $subscription)
                         <li class="flex items-center justify-between gap-3 py-2">
-                            <a href="{{ route('admin.subscriptions.edit', $subscription) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $subscription->product->name }} · {{ $subscription->plan?->name ?? 'No plan' }}</a>
-                            <x-ui.badge :status="$subscription->grantsAccess() ? 'active' : $subscription->status" />
+                            <a href="{{ route('admin.subscriptions.edit', $subscription) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $subscription->product->name }} · {{ $subscription->plan?->name ?? 'No plan' }}@if ($subscription->label)<span class="block text-xs font-normal text-gray-500">{{ $subscription->label }}</span>@endif</a>
+                            <span class="flex items-center gap-3">
+                                @if ($url = $subscription->productAdminUrl())
+                                    <a href="{{ $url }}" target="_blank" rel="noopener" class="text-xs font-semibold uppercase text-indigo-600 hover:text-indigo-900">Manage</a>
+                                @endif
+                                <x-ui.badge :status="$subscription->grantsAccess() ? 'active' : $subscription->status" />
+                            </span>
                         </li>
                     @empty
                         <li class="py-2 text-gray-500">No subscriptions.</li>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Models\Product;
 use App\Models\Subscription;
 use App\Services\SubscriptionService;
 use Illuminate\Http\RedirectResponse;
@@ -18,18 +19,26 @@ class SubscriptionController extends Controller
     {
         $search = trim((string) $request->query('search', ''));
         $subscriptions = Subscription::with(['user', 'product', 'plan'])
-            ->when($search !== '', fn ($q) => $q->whereHas('user', fn ($q) => $q
-                ->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")))
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
+                ->where('label', 'like', "%{$search}%")
+                ->orWhereHas('user', fn ($q) => $q
+                    ->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))))
+            ->when($request->filled('product'), fn ($q) => $q->whereHas('product', fn ($q) => $q->where('key', $request->query('product'))))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->query('status')))
             ->latest('updated_at')->paginate(25)->withQueryString();
 
-        return view('admin.subscriptions.index', compact('subscriptions', 'search'));
+        return view('admin.subscriptions.index', [
+            'subscriptions' => $subscriptions,
+            'search' => $search,
+            'products' => Product::orderBy('sort_order')->orderBy('name')->pluck('name', 'key'),
+        ]);
     }
 
-    public function edit(Subscription $subscription): View
+    public function edit(Subscription $subscription, SubscriptionService $billing): View
     {
         return view('admin.subscriptions.edit', [
             'subscription' => $subscription->load(['user', 'product', 'invoices.payments']),
+            'canStartTrial' => $billing->canStartTrial($subscription),
             'plans' => Plan::where('product_id', $subscription->product_id)->orderBy('name')->get(),
             'roles' => config('hub.product_roles.'.$subscription->product->key, []),
             'features' => config('hub.product_features.'.$subscription->product->key, []),
@@ -72,5 +81,13 @@ class SubscriptionController extends Controller
         return back()->with($invoice ? 'success' : 'error', $invoice
             ? 'Invoice '.$invoice->invoice_no.' is ready.'
             : 'This plan is free, so there is nothing to invoice.');
+    }
+
+    /** Hands a website (or other product) Anysio prepared over to its customer: the free trial runs from today. */
+    public function startTrial(Subscription $subscription, SubscriptionService $billing): RedirectResponse
+    {
+        $subscription = $billing->startTrial($subscription);
+
+        return back()->with('success', 'Free trial started. It ends on '.$subscription->trial_ends_at->format('d/m/Y').'.');
     }
 }

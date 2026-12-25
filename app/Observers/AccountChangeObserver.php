@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 class AccountChangeObserver
 {
-    private const USER_FIELDS = ['name', 'email', 'email_verified_at', 'status', 'password'];
+    private const USER_FIELDS = ['name', 'email', 'email_verified_at', 'status', 'password', 'is_platform_admin'];
 
     /** Invoices already queued in this request: one webhook each, sent after the commit with the final state. */
     private static array $queuedInvoices = [];

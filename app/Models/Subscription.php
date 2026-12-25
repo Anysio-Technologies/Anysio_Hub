@@ -102,6 +102,16 @@ class Subscription extends Model
         return $this->isTrialing() && $this->trial_check === self::TRIAL_REFUSED;
     }
 
+    /** Where an Anysio admin manages it inside the product (hub.product_admin_paths), e.g. the website of Anysio Web. */
+    public function productAdminUrl(): ?string
+    {
+        $path = config('hub.product_admin_paths.'.$this->product->key);
+
+        return $path && $this->reference !== '' && $this->product->url
+            ? rtrim($this->product->url, '/').str_replace('{reference}', rawurlencode($this->reference), $path)
+            : null;
+    }
+
     /** What each period costs before any discount: the price agreed at sign-up, else the plan's. */
     public function periodPrice(): int
     {

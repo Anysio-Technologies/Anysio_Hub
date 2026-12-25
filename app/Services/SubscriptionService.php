@@ -102,6 +102,38 @@ class SubscriptionService
         });
     }
 
+    /** Opened by Anysio for a customer (a website made for them) with the free trial not started: nothing runs out yet. */
+    public function canStartTrial(Subscription $subscription): bool
+    {
+        return $subscription->isTrialing() && $subscription->end_date === null
+            && $subscription->trial_ends_at === null && $this->trialDays($subscription) > 0;
+    }
+
+    /** The admin hands it over: the free trial runs from today. */
+    public function startTrial(Subscription $subscription): Subscription
+    {
+        return DB::transaction(function () use ($subscription) {
+            $subscription = Subscription::whereKey($subscription->id)->lockForUpdate()->firstOrFail();
+            if (! $this->canStartTrial($subscription)) {
+                throw ValidationException::withMessages(['trial' => 'The free trial of this subscription has already started, or its plan has none.']);
+            }
+            if ($this->hadTrial($subscription->user, $subscription->product_id)) {
+                throw ValidationException::withMessages(['trial' => 'This customer already had a free trial for this product.']);
+            }
+
+            $trialEnds = today()->addDays($this->trialDays($subscription));
+            $subscription->update(['start_date' => today(), 'end_date' => $trialEnds, 'trial_ends_at' => $trialEnds]);
+            $this->trials->rememberMailbox($subscription);
+
+            return $subscription;
+        });
+    }
+
+    private function trialDays(Subscription $subscription): int
+    {
+        return (int) ($subscription->planCode?->trial_days ?? $subscription->plan?->trial_days ?? 0);
+    }
+
     /** One free trial per person and product, however many websites, codes or accounts on the same mailbox they add. */
     public function hadTrial(User $user, string $productId): bool
     {

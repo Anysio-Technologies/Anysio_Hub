@@ -15,6 +15,7 @@
             </select>
         </div>
     @endif
+    {{ $slot }}
     <div class="flex gap-2">
         <x-form.primary-button type="submit">Apply</x-form.primary-button>
         <a href="{{ $action }}" class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 shadow-sm hover:bg-gray-50">Reset</a>

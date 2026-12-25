@@ -24,6 +24,8 @@ class SubscriptionService
 {
     public const DEMO_USED_MESSAGE = 'The demo package can only be used once. Please choose another package.';
 
+    public function __construct(private readonly TrialGuard $trials) {}
+
     /**
      * Start (or switch) a person's subscription to a plan. Free plans are active at once; a plan with
      * free trial days starts in its trial (once per person and product); other paid plans wait for
@@ -84,6 +86,7 @@ class SubscriptionService
                     'end_date' => $trialEnds, 'trial_ends_at' => $trialEnds,
                 ]);
                 $subscription->save();
+                $this->trials->rememberMailbox($subscription);
 
                 return $subscription;
             }
@@ -99,10 +102,11 @@ class SubscriptionService
         });
     }
 
-    /** One free trial per person and product, however many websites or codes they add. */
+    /** One free trial per person and product, however many websites, codes or accounts on the same mailbox they add. */
     public function hadTrial(User $user, string $productId): bool
     {
-        return Subscription::where('product_id', $productId)->where('user_id', $user->id)->whereNotNull('trial_ends_at')->exists();
+        return Subscription::where('product_id', $productId)->where('user_id', $user->id)->whereNotNull('trial_ends_at')->exists()
+            || $this->trials->mailboxHadTrial($user, $productId);
     }
 
     /** Plans a customer may pick for themselves: active and not the one-time demo. */
@@ -170,6 +174,19 @@ class SubscriptionService
                 'paid_at' => $amount > 0 ? null : now(),
             ]));
         });
+    }
+
+    /** The customer pays before the free trial ends: the first invoice now instead of near the end date. */
+    public function issueEarlyInvoice(Subscription $subscription): SubscriptionInvoice
+    {
+        $invoice = $subscription->isTrialing()
+            ? $this->issueInvoice($subscription)
+            : $subscription->invoices()->open()->latest()->first();
+        if (! $invoice) {
+            throw ValidationException::withMessages(['subscription' => 'There is nothing to pay for this subscription now.']);
+        }
+
+        return $invoice;
     }
 
     /** Issue renewal invoices near the end date, and pause subscriptions whose paid period is over. */
@@ -341,16 +358,17 @@ class SubscriptionService
         }
     }
 
-    /** A paid invoice adds one period: from the current end date while still active, otherwise from today. */
+    /** A paid invoice adds one period: from the current end date while still active, otherwise (or after a refused trial) from today. */
     private function extend(Subscription $subscription): void
     {
         $plan = $subscription->plan;
-        $from = $subscription->grantsAccess() && $subscription->end_date ? $subscription->end_date : today();
+        $continues = $subscription->grantsAccess() && ! $subscription->isTrialRefused();
+        $from = $continues && $subscription->end_date ? $subscription->end_date : today();
         [$start, $end] = $plan ? $this->periodFrom($from, $plan) : [$from, null];
 
         $subscription->update([
             'status' => Subscription::STATUS_ACTIVE,
-            'start_date' => $subscription->grantsAccess() ? ($subscription->start_date ?? $start) : $start,
+            'start_date' => $continues ? ($subscription->start_date ?? $start) : $start,
             'end_date' => $end,
         ]);
     }

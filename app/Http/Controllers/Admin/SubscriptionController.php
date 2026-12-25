@@ -46,6 +46,7 @@ class SubscriptionController extends Controller
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'discount_rate' => ['required', 'integer', 'min:0', 'max:100'],
             'extra_quantity' => ['required', 'integer', 'min:0', 'max:100000'],
+            'trial_allowed' => ['boolean'],
             'features' => ['array'],
             'features.*' => [Rule::in(array_keys(config('hub.product_features.'.$subscription->product->key, [])))],
         ]);
@@ -53,6 +54,12 @@ class SubscriptionController extends Controller
             throw ValidationException::withMessages(['plan_id' => SubscriptionService::DEMO_USED_MESSAGE]);
         }
         $data['features'] = array_values(array_unique($data['features'] ?? []));
+        if ($subscription->trial_ends_at) {
+            $data['trial_check'] = $request->boolean('trial_allowed')
+                ? Subscription::TRIAL_ALLOWED
+                : ($subscription->trial_check === Subscription::TRIAL_ALLOWED ? null : $subscription->trial_check);
+        }
+        unset($data['trial_allowed']);
         $subscription->update($data);
 
         return back()->with('success', 'Subscription saved.');

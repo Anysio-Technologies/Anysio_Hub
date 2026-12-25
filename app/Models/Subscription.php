@@ -21,11 +21,15 @@ class Subscription extends Model
     /** Statuses that let the person in while end_date has not passed. */
     public const ACCESS_STATUSES = [self::STATUS_TRIALING, self::STATUS_ACTIVE];
 
+    /** trial_check: another account already used this business's details; or an admin allowed the trial anyway. */
+    public const TRIAL_REFUSED = 'refused';
+    public const TRIAL_ALLOWED = 'allowed';
+
     protected $attributes = ['reference' => '', 'currency' => 'MYR'];
 
     protected $fillable = [
         'product_id', 'plan_id', 'plan_code_id', 'user_id', 'organisation_id', 'reference', 'label', 'country',
-        'currency', 'price', 'account_role', 'status', 'start_date', 'end_date', 'trial_ends_at',
+        'currency', 'price', 'account_role', 'status', 'start_date', 'end_date', 'trial_ends_at', 'trial_check',
         'discount_rate', 'extra_quantity', 'features',
     ];
 
@@ -90,6 +94,12 @@ class Subscription extends Model
     public function isTrialing(): bool
     {
         return $this->status === self::STATUS_TRIALING;
+    }
+
+    /** In a trial that was refused (TrialGuard): paying starts the paid period at once, with no free days left over. */
+    public function isTrialRefused(): bool
+    {
+        return $this->isTrialing() && $this->trial_check === self::TRIAL_REFUSED;
     }
 
     /** What each period costs before any discount: the price agreed at sign-up, else the plan's. */

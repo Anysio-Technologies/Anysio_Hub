@@ -57,6 +57,18 @@
                         <x-form.input-error :messages="$errors->get('extra_quantity')" class="mt-2" />
                     </div>
                 </div>
+                @if ($subscription->trial_ends_at)
+                    <div class="space-y-2">
+                        <x-form.input-label value="Free month" />
+                        @if ($subscription->isTrialRefused())
+                            <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Stopped going live: another account already used this website address, phone number or email.</p>
+                        @endif
+                        <label class="flex items-center gap-2 text-sm text-gray-700">
+                            <x-form.checkbox name="trial_allowed" value="1" :checked="(bool) old('trial_allowed', $subscription->trial_check === \App\Models\Subscription::TRIAL_ALLOWED)" />
+                            Allow the free month even if another account used the same business details
+                        </label>
+                    </div>
+                @endif
                 @if ($features)
                     <div class="space-y-2">
                         <x-form.input-label value="Add-ons" />

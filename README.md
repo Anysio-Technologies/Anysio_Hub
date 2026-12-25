@@ -169,6 +169,12 @@ cheaper country's price. Only a platform admin can change it (Admin -> Accounts 
 - **Free trial:** `plans.trial_days` (Anysio Web: 30). Status `trialing` until `trial_ends_at`; the first invoice is
   issued `HUB_RENEWAL_NOTICE_DAYS` before it ends and paying starts the paid period when the trial ends. One free
   trial per person and product.
+- **One trial per business** (`TrialGuard`): a new account on the same mailbox (`name+1@`, dots in Gmail) gets no second
+  trial. Before a website goes live, Web sends its address, phone numbers and emails to
+  `POST accounts/{user}/subscriptions/{subscription}/trial-claims`; in a trial it is refused when another account already
+  used one of them. `POST .../invoice` lets the customer pay early; after a refusal the paid period starts on payment.
+  Values are stored as HMACs with `APP_KEY` (`trial_claims`): changing that key forgets them. IP addresses are not used.
+  Exception for a genuine customer: Admin -> Subscriptions -> subscription -> "Allow the free month".
 - **One subscription per website:** `subscriptions.reference` is the product's own id (Anysio Web site id), `label`
   its name. PMS keeps `''`, one per person. Product API: `GET plan-codes/{code}`, `GET|POST accounts/{user}/subscriptions`,
   `PATCH accounts/{user}/subscriptions/{subscription}`.

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\OAuthClient;
+use App\Models\DocumentTemplate;
 use App\Models\Plan;
 use App\Models\PlanCode;
 use App\Models\Product;
@@ -166,6 +167,13 @@ class PackageCodeTest extends TestCase
             $this->assertStringContainsString($text, $html);
         }
 
+        // A ringgit invoice looks like the invoices of the product that did send a layout.
+        DocumentTemplate::create(['product_id' => Product::where('key', 'pms')->value('id'), 'category' => 'invoice', 'title' => 'PMS', 'version' => '1', 'is_active' => true, 'html' => '<h1>PMS layout {{ company_name }} RM {{ total_amount }}</h1>']);
+        $url = "/api/v1/accounts/{$user->id}/invoices/{$invoice->id}/document";
+        $this->assertStringNotContainsString('PMS layout', $this->getJson($url)->json('html'));
+        $invoice->update(['currency' => 'MYR', 'total_amount' => 25000]);
+        $this->assertStringContainsString('PMS layout Anysio Technologies RM 250.00', $this->getJson($url)->json('html'));
+
         // Another account, or another product's invoice, is not given out.
         $other = $this->account('MY', 'other@example.com');
         $this->getJson("/api/v1/accounts/{$other->id}/invoices/{$invoice->id}/document")->assertNotFound();
@@ -173,7 +181,7 @@ class PackageCodeTest extends TestCase
         $pmsInvoice = app(SubscriptionService::class)->subscribe($user, $pmsPlan)->invoices()->sole();
         $this->getJson("/api/v1/accounts/{$user->id}/invoices/{$pmsInvoice->id}/document")->assertNotFound();
 
-        $this->actingAs(User::factory()->admin()->create())->get(route('admin.invoices.document', $invoice))->assertOk()->assertSee('Rp 750,000');
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.invoices.document', $invoice))->assertOk()->assertSee('PMS layout');
     }
 
     public function test_product_client_can_send_webhooks_to_another_address(): void

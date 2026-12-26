@@ -23,7 +23,11 @@ class DocumentRenderer
 {
     public function invoiceTemplate(SubscriptionInvoice $invoice): ?DocumentTemplate
     {
-        return $invoice->documentTemplate ?? DocumentTemplate::activeFor($invoice->subscription?->product_id, 'invoice');
+        return $invoice->documentTemplate
+            ?? DocumentTemplate::activeFor($invoice->subscription?->product_id, 'invoice')
+            // Every Anysio invoice looks the same: a product without its own layout uses the one another product sent.
+            // Those layouts may have "RM" written in them, so an invoice in another currency gets the Hub's.
+            ?? ($invoice->currency === 'MYR' ? DocumentTemplate::active()->where('category', 'invoice')->oldest()->orderBy('id')->first() : null);
     }
 
     public function receiptTemplate(SubscriptionPayment $payment): ?DocumentTemplate
@@ -31,7 +35,7 @@ class DocumentRenderer
         return $payment->documentTemplate ?? DocumentTemplate::activeFor($payment->invoice->subscription?->product_id, 'receipt');
     }
 
-    /** The invoice in its product's own layout, or in the Hub's when the product has not sent one. */
+    /** The invoice in the layout found by invoiceTemplate(), or in the Hub's own when there is none. */
     public function invoice(SubscriptionInvoice $invoice): string
     {
         $template = $this->invoiceTemplate($invoice);
@@ -73,7 +77,7 @@ class DocumentRenderer
     public function invoiceVariables(SubscriptionInvoice $invoice): array
     {
         $invoice->loadMissing(['user', 'subscription.plan', 'subscription.product']);
-        $issuer = (array) ($invoice->subscription?->product?->document_issuer ?? []);
+        $issuer = $this->issuer($invoice);
         $customer = $invoice->user;
         $phone = $customer?->phone ?? null;
 

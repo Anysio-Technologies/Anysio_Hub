@@ -118,4 +118,14 @@ class SsmReadingTest extends TestCase
         $this->actingAs($user)->postJson(route('organisation.ssm.read'), ['ssm_cert' => UploadedFile::fake()->create('a.docx', 10)])->assertStatus(422)
             ->assertJsonValidationErrors('ssm_cert');
     }
+
+    public function test_the_profile_page_says_when_reading_is_off(): void
+    {
+        config(['services.anthropic.key' => null]);
+
+        $this->actingAs(User::factory()->create())->get(route('account.edit'))->assertOk()
+            ->assertSee('Automatic reading is off')->assertDontSee('ANTHROPIC_API_KEY');
+        $this->actingAs(User::factory()->admin()->create())->get(route('account.edit'))->assertOk()
+            ->assertSee('ANTHROPIC_API_KEY');
+    }
 }

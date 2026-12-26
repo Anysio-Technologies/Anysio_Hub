@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use App\Enums\PaymentMethod;
 use App\Services\DocumentRenderer;
 use App\Http\Controllers\Controller;
+use App\Models\PaymentDetail;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
 use App\Services\SubscriptionService;
@@ -59,7 +60,7 @@ class PaymentController extends Controller
             'payment' => $payment,
             'receiptNo' => $receiptNo,
             'organisation' => $payment->invoice->user->ownedOrganisation(),
-            'bank' => config('hub.billing'),
+            'bank' => PaymentDetail::current()->toPayload(),
         ]);
     }
 

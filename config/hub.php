@@ -42,7 +42,7 @@ return [
     // PMS storage/app/private folder. `hub:import-pms` copies receipts still waiting for review from here.
     'pms_storage_path' => env('PMS_STORAGE_PATH'),
 
-    // Shown on invoices and the billing page for bank transfers.
+    // Where customers pay, until a platform admin saves Admin > Payment details (App\Models\PaymentDetail).
     'billing' => [
         'company' => env('HUB_BILLING_COMPANY', 'Anysio'),
         'bank_name' => env('HUB_BILLING_BANK_NAME'),

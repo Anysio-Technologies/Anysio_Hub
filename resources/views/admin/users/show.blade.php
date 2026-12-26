@@ -5,6 +5,13 @@
         </x-slot>
     </x-ui.page-header>
 
+    @if ($created = session('new_password'))
+        <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p class="font-semibold">Give these sign-in details to {{ $user->name }}. The password is shown only once.</p>
+            <p class="mt-1">Email: <span class="font-mono">{{ $created['email'] }}</span> · Password: <span class="font-mono">{{ $created['password'] }}</span></p>
+        </div>
+    @endif
+
     <div class="grid gap-6 lg:grid-cols-2">
         <x-ui.card title="Account">
             <x-form.form method="PATCH" :action="route('admin.users.update', $user)" :autofocus="false" class="space-y-4">
@@ -25,6 +32,22 @@
                         <option value="inactive" @selected(old('status', $user->status) === 'inactive')>Inactive (cannot sign in to any product)</option>
                     </select>
                 </div>
+                <div>
+                    @php($countries = config('product_pricing.countries', []) + ($user->country ? [$user->country => $user->country] : []))
+                    <x-form.input-label for="country" value="Country" info="Decides the prices and currency this account is billed in. Set from the IP address at sign-up{{ $user->country_source === 'admin' ? '; last changed by an admin' : '' }}." />
+                    <select id="country" name="country" class="mt-1 h-[38px] w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <option value="">Not known</option>
+                        @foreach (collect($countries)->sort() as $code => $name)
+                            <option value="{{ $code }}" @selected(old('country', $user->country) === $code)>{{ $name }} ({{ $code }})</option>
+                        @endforeach
+                    </select>
+                    <x-form.input-error :messages="$errors->get('country')" class="mt-2" />
+                </div>
+                <label class="flex items-center gap-2 text-sm text-gray-700">
+                    <input type="hidden" name="email_verified" value="0">
+                    <x-form.checkbox name="email_verified" value="1" :checked="old('email_verified', $user->email_verified_at !== null)" />
+                    Email verified
+                </label>
                 <label class="flex items-center gap-2 text-sm text-gray-700">
                     <input type="hidden" name="is_platform_admin" value="0">
                     <x-form.checkbox name="is_platform_admin" value="1" :checked="old('is_platform_admin', $user->is_platform_admin)" />
@@ -46,8 +69,13 @@
                 <ul class="divide-y divide-gray-100 text-sm">
                     @forelse ($user->subscriptions as $subscription)
                         <li class="flex items-center justify-between gap-3 py-2">
-                            <a href="{{ route('admin.subscriptions.edit', $subscription) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $subscription->product->name }} · {{ $subscription->plan?->name ?? 'No plan' }}</a>
-                            <x-ui.badge :status="$subscription->grantsAccess() ? 'active' : $subscription->status" />
+                            <a href="{{ route('admin.subscriptions.edit', $subscription) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $subscription->product->name }} · {{ $subscription->plan?->name ?? 'No plan' }}@if ($subscription->label)<span class="block text-xs font-normal text-gray-500">{{ $subscription->label }}</span>@endif</a>
+                            <span class="flex items-center gap-3">
+                                @if ($url = $subscription->productAdminUrl())
+                                    <a href="{{ $url }}" target="_blank" rel="noopener" class="text-xs font-semibold uppercase text-indigo-600 hover:text-indigo-900">Manage</a>
+                                @endif
+                                <x-ui.badge :status="$subscription->grantsAccess() ? 'active' : $subscription->status" />
+                            </span>
                         </li>
                     @empty
                         <li class="py-2 text-gray-500">No subscriptions.</li>

@@ -13,7 +13,7 @@ use Laravel\Passport\ClientRepository;
  */
 class CreateProductClient extends Command
 {
-    protected $signature = 'hub:product-client {product : Product key, e.g. pms} {--url= : Product base URL, e.g. https://pms.anysio.com}';
+    protected $signature = 'hub:product-client {product : Product key, e.g. pms} {--url= : Product base URL, e.g. https://pms.anysio.com} {--webhook-url= : Where the hub sends webhooks, if not <url>/hub/webhook (e.g. http://web-app/hub/webhook in Docker)}';
 
     protected $description = 'Create the OAuth client and webhook secret a product uses to connect to the hub';
 
@@ -43,7 +43,7 @@ class CreateProductClient extends Command
         $product->update([
             'url' => $url,
             'oauth_client_id' => $client->getKey(),
-            'webhook_url' => $url.'/hub/webhook',
+            'webhook_url' => rtrim((string) ($this->option('webhook-url') ?: $url.'/hub/webhook'), '/'),
             'webhook_secret' => $secret,
         ]);
 

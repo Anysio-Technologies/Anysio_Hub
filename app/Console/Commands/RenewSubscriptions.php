@@ -15,7 +15,7 @@ class RenewSubscriptions extends Command
     public function handle(SubscriptionService $billing): int
     {
         $issued = 0;
-        Subscription::where('status', Subscription::STATUS_ACTIVE)
+        Subscription::whereIn('status', Subscription::ACCESS_STATUSES)
             ->whereNotNull('end_date')
             ->whereDate('end_date', '<=', today()->addDays(config('hub.renewal_notice_days')))
             ->with('plan')

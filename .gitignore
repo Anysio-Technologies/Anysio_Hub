@@ -22,3 +22,16 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Local TLS certificates for Docker (made with mkcert on each computer)
+/docker/certs/*
+!/docker/certs/.gitkeep
+
+# Local backups and stray files
+.env.bak*
+.rnd
+nul
+
+# Local deploy bundles
+/vendor.zip
+/public/build.zip

@@ -15,13 +15,20 @@ class MeController extends Controller
     {
         $user = $request->user();
         $product = Product::where('oauth_client_id', $user->token()->oauth_client_id)->first();
-        $subscription = $product ? $user->subscriptions()->where('product_id', $product->id)->first() : null;
+        $subscriptions = $product
+            ? $user->subscriptions()->where('product_id', $product->id)->with(['plan', 'product'])->orderBy('created_at')->get()
+            : collect();
+        $subscription = $subscriptions->first();
         $organisation = $user->ownedOrganisation() ?? $user->organisations()->first();
 
         return response()->json([
             'user' => AccountPayload::user($user),
+            // The first one, for products with one subscription per person (PMS).
             'subscription' => $subscription ? AccountPayload::subscription($subscription) : null,
+            // All of them, for products with one per thing the person runs (Anysio Web: one per website).
+            'subscriptions' => $subscriptions->map(fn ($s) => AccountPayload::subscription($s))->values(),
             'organisation' => $organisation ? AccountPayload::organisation($organisation) : null,
+            'products' => AccountPayload::products($user, $product),
         ]);
     }
 }

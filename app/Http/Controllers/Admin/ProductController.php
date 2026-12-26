@@ -30,7 +30,7 @@ class ProductController extends Controller
 
     public function edit(Product $product): View
     {
-        return view('admin.products.form', ['product' => $product->load('plans')]);
+        return view('admin.products.form', ['product' => $product->load(['plans' => fn ($query) => $query->withCount('prices')])]);
     }
 
     public function update(Request $request, Product $product): RedirectResponse

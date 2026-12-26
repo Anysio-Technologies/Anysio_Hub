@@ -2,6 +2,9 @@
 <x-app-layout>
     <x-ui.page-header :title="$subscription->product->name.' · '.$subscription->user->name" :subtitle="$subscription->user->email">
         <x-slot name="actions">
+            @if ($url = $subscription->productAdminUrl())
+                <x-form.secondary-button href="{{ $url }}" target="_blank" rel="noopener">Manage in {{ $subscription->product->name }}</x-form.secondary-button>
+            @endif
             <a href="{{ route('admin.subscriptions.index') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-900">Back to subscriptions</a>
         </x-slot>
     </x-ui.page-header>
@@ -57,12 +60,46 @@
                         <x-form.input-error :messages="$errors->get('extra_quantity')" class="mt-2" />
                     </div>
                 </div>
+                @if ($subscription->trial_ends_at)
+                    <div class="space-y-2">
+                        <x-form.input-label value="Free month" />
+                        @if ($subscription->isTrialRefused())
+                            <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Stopped going live: another account already used this website address, phone number or email.</p>
+                        @endif
+                        <label class="flex items-center gap-2 text-sm text-gray-700">
+                            <x-form.checkbox name="trial_allowed" value="1" :checked="(bool) old('trial_allowed', $subscription->trial_check === \App\Models\Subscription::TRIAL_ALLOWED)" />
+                            Allow the free month even if another account used the same business details
+                        </label>
+                    </div>
+                @endif
+                @if ($features)
+                    <div class="space-y-2">
+                        <x-form.input-label value="Add-ons" />
+                        @foreach ($features as $key => $label)
+                            <label class="flex items-center gap-2 text-sm text-gray-700">
+                                <x-form.checkbox name="features[]" :value="$key" :checked="in_array($key, old('features', $subscription->features ?? []), true)" />
+                                {{ $label }}
+                            </label>
+                        @endforeach
+                        <x-form.input-error :messages="$errors->get('features.*')" class="mt-2" />
+                    </div>
+                @endif
                 <div class="flex justify-end">
                     <x-form.primary-button loading="loading">Save subscription</x-form.primary-button>
                 </div>
             </x-form.form>
         </x-ui.card>
 
+        <div class="space-y-6">
+        @if ($canStartTrial)
+            <x-ui.card title="Free trial" subtitle="Anysio prepared this for the customer. The free trial has not started, so nothing runs out yet.">
+                <p class="text-sm text-gray-600">Before handing it over, set the customer's real email under <a href="{{ route('admin.users.show', $subscription->user) }}" class="font-semibold text-indigo-600 hover:text-indigo-900">Users</a>.</p>
+                <x-form.form method="POST" :action="route('admin.subscriptions.trial', $subscription)" :autofocus="false" class="mt-4">
+                    <x-form.primary-button loading="loading">Start free trial today</x-form.primary-button>
+                </x-form.form>
+                <x-form.input-error :messages="$errors->get('trial')" class="mt-2" />
+            </x-ui.card>
+        @endif
         <x-ui.card title="Invoices">
             <form method="POST" action="{{ route('admin.subscriptions.invoice', $subscription) }}" class="mb-4 flex justify-end">
                 @csrf
@@ -72,8 +109,8 @@
                 @forelse ($subscription->invoices->sortByDesc('created_at') as $invoice)
                     <li class="py-3" x-data="{ open: false }">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <a href="{{ route('billing.invoices.show', $invoice) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $invoice->invoice_no }}</a>
-                            <span class="text-gray-700">{{ Money::format($invoice->total_amount) }} · balance {{ Money::format($invoice->amount_balance) }}</span>
+                            <a href="{{ route('admin.invoices.index', ['search' => $invoice->invoice_no]) }}" class="font-medium text-indigo-600 hover:text-indigo-900">{{ $invoice->invoice_no }}</a>
+                            <span class="text-gray-700">{{ Money::format($invoice->total_amount, $invoice->currency) }} · balance {{ Money::format($invoice->amount_balance, $invoice->currency) }}</span>
                             <x-ui.badge :status="$invoice->status" />
                         </div>
                         @if ($invoice->isOpen())
@@ -89,7 +126,7 @@
                             <x-form.form x-show="open" x-cloak method="POST" :action="route('admin.invoices.payments.store', $invoice)" :autofocus="false" class="mt-3 grid gap-3 rounded-lg border border-gray-200 p-3 sm:grid-cols-3">
                                 <div>
                                     <x-form.input-label value="Amount (RM)" />
-                                    <x-form.text-input name="amount" type="number" step="0.01" min="0.01" class="mt-1" :value="$invoice->amount_balance / 100" required />
+                                    <x-form.text-input name="amount" type="number" step="0.01" min="0.01" class="mt-1" :value="Money::toUnits($invoice->amount_balance, $invoice->currency)" required />
                                 </div>
                                 <div>
                                     <x-form.input-label value="Method" />
@@ -114,5 +151,6 @@
                 @endforelse
             </ul>
         </x-ui.card>
+        </div>
     </div>
 </x-app-layout>

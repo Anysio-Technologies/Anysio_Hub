@@ -6,6 +6,7 @@ The home of all Anysio products. The hub owns:
 - **Companies** (organisations) and their members.
 - **Products and plans**: Anysio PMS now, Anysio Social and others later.
 - **Subscription billing**: invoices and daily renewals. Customers pay and upload their proof in the product; Anysio admins review and record payments under **Admin -> Invoices**.
+  The bank account and DuitNow QR they pay into are set under **Admin -> Payment details** (`HUB_BILLING_*` applies until then).
 - **Single sign-on** for products (OAuth2 authorization code + PKCE, Laravel Passport) and a small
   server-to-server API (`/api/v1`, client credentials, scope `accounts`).
 

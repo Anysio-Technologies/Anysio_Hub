@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\PaymentDetail;
 use App\Models\Subscription;
 use App\Models\SubscriptionInvoice;
 use App\Models\User;
@@ -76,7 +77,7 @@ class SubscriptionController extends Controller
 
         return response()->json([
             'invoices' => $invoices->map(fn (SubscriptionInvoice $invoice) => AccountPayload::invoice($invoice))->values(),
-            'pay_to' => config('hub.billing'),
+            'pay_to' => PaymentDetail::current()->toPayload(),
         ]);
     }
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\DocumentTemplateController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\PaymentDetailController;
 use App\Http\Controllers\Api\V1\SubscriptionController;
 use App\Http\Middleware\AuthenticateProduct;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +25,7 @@ Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
         Route::post('accounts/{user}/subscriptions/{subscription}/trial-claims', [SubscriptionController::class, 'claimTrial'])->name('api.accounts.subscriptions.trial-claims');
         Route::post('accounts/{user}/subscriptions/{subscription}/invoice', [SubscriptionController::class, 'payEarly'])->name('api.accounts.subscriptions.invoice');
         Route::get('accounts/{user}/invoices', [SubscriptionController::class, 'invoices'])->name('api.accounts.invoices.index');
+        Route::get('payment-details', PaymentDetailController::class)->name('api.payment-details.show');
         Route::get('plan-codes/{code}', [SubscriptionController::class, 'preview'])->middleware('throttle:30,1')->name('api.plan-codes.show');
         Route::get('accounts/{user}/plans', [AccountController::class, 'plans'])->name('api.accounts.plans');
         Route::post('accounts/{user}/subscription/plan', [AccountController::class, 'choosePlan'])->middleware('throttle:20,1')->name('api.accounts.subscription.plan');

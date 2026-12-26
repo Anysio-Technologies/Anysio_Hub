@@ -48,6 +48,13 @@
                         Filled in from the certificate. Check <span x-text="unsure.join(', ')"></span> carefully: it may be read wrong.
                     </p>
                     <p class="mt-2 text-sm text-red-600" x-show="state === 'failed'" x-text="message" x-cloak></p>
+                @else
+                    <p class="mt-2 text-sm text-amber-700">
+                        Automatic reading is off, so the certificate is only saved. Please type the details below.
+                        @if (Auth::user()->is_platform_admin)
+                            To turn it on, set <code class="text-xs">ANTHROPIC_API_KEY</code> in the Hub's <code class="text-xs">.env</code> and run <code class="text-xs">php artisan optimize:clear</code>.
+                        @endif
+                    </p>
                 @endif
                 <x-form.input-error :messages="$errors->company->get('ssm_cert')" class="mt-2" />
             </div>

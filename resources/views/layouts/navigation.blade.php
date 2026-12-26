@@ -7,6 +7,7 @@
         ['route' => 'admin.subscriptions.index', 'match' => 'admin.subscriptions.*', 'label' => 'Subscriptions'],
         ['route' => 'admin.invoices.index', 'match' => 'admin.invoices.*', 'label' => 'Invoices'],
         ['route' => 'admin.payments.index', 'match' => 'admin.payments.*', 'label' => 'Payments'],
+        ['route' => 'admin.payment-details.edit', 'match' => 'admin.payment-details.*', 'label' => 'Payment details'],
         ['route' => 'admin.products.index', 'match' => ['admin.products.*', 'admin.plans.*'], 'label' => 'Products & plans'],
     ];
     $isAdmin = Auth::user()->is_platform_admin;

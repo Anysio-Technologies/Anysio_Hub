@@ -7,6 +7,7 @@ use App\Http\Controllers\DemoController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrganisationController;
+use App\Http\Controllers\PaymentQrController;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,7 @@ Route::get('products/{product:key}', [HomeController::class, 'product'])->name('
 Route::get('demo', [DemoController::class, 'create'])->name('demo.create');
 Route::post('demo', [DemoController::class, 'start'])->name('demo.start');
 Route::get('ads.txt', AdsTxtController::class)->name('ads.txt');
+Route::get('payment-qr', PaymentQrController::class)->name('payment-details.qr');
 Route::get('sso/logout', [HomeController::class, 'productLogout'])->name('sso.logout');
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -61,6 +63,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('invoices/statement', [Admin\InvoiceController::class, 'statement'])->name('invoices.statement');
         Route::get('invoices/{invoice}/document', [Admin\InvoiceController::class, 'document'])->name('invoices.document');
         Route::get('payments/{payment}/receipt', [Admin\PaymentController::class, 'receipt'])->name('payments.receipt');
+        Route::get('payment-details', [Admin\PaymentDetailController::class, 'edit'])->name('payment-details.edit');
+        Route::put('payment-details', [Admin\PaymentDetailController::class, 'update'])->middleware('throttle:10,1')->name('payment-details.update');
         Route::get('payments', [Admin\PaymentController::class, 'index'])->name('payments.index');
         Route::get('payments/{payment}/proof', [Admin\PaymentController::class, 'proof'])->name('payments.proof');
         Route::post('payments/{payment}/approve', [Admin\PaymentController::class, 'approve'])->name('payments.approve');

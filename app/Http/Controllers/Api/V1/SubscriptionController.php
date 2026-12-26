@@ -8,6 +8,7 @@ use App\Models\PaymentDetail;
 use App\Models\Subscription;
 use App\Models\SubscriptionInvoice;
 use App\Models\User;
+use App\Services\DocumentRenderer;
 use App\Services\Geo\IpCountry;
 use App\Services\PlanCodeService;
 use App\Services\SubscriptionService;
@@ -79,6 +80,17 @@ class SubscriptionController extends Controller
             'invoices' => $invoices->map(fn (SubscriptionInvoice $invoice) => AccountPayload::invoice($invoice))->values(),
             'pay_to' => PaymentDetail::current()->toPayload(),
         ]);
+    }
+
+    /** One of this product's invoices as a printable document, for the product's own "View invoice" button. */
+    public function invoiceDocument(Request $request, User $user, SubscriptionInvoice $invoice, DocumentRenderer $renderer): JsonResponse
+    {
+        $invoice->load(['user', 'subscription.plan', 'subscription.product', 'documentTemplate']);
+        if ($invoice->user_id !== $user->id || $invoice->subscription->product_id !== $this->product($request)->id) {
+            return response()->json(['message' => 'This invoice does not belong to this account.'], 404);
+        }
+
+        return response()->json(['title' => 'Invoice '.$invoice->invoice_no, 'html' => $renderer->invoice($invoice)]);
     }
 
     /** Adds a subscription with a package code, e.g. for a new website. Sending the same reference again returns it. */

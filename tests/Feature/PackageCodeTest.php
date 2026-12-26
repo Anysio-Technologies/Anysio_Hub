@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\OAuthClient;
+use App\Models\DocumentTemplate;
 use App\Models\Plan;
 use App\Models\PlanCode;
 use App\Models\Product;
@@ -145,6 +146,42 @@ class PackageCodeTest extends TestCase
             ->assertJsonPath('invoices.0.total_amount', 25000)
             ->assertJsonPath('pay_to.bank_name', 'Maybank')
             ->assertJsonPath('pay_to.bank_account_no', '5140 1234 5678');
+    }
+
+    public function test_a_product_shows_its_invoice_as_a_document_without_its_own_layout(): void
+    {
+        config(['hub.billing' => ['company' => 'Anysio', 'bank_name' => 'Maybank', 'bank_account_name' => 'ANYSIO', 'bank_account_no' => '5140 1234']]);
+        Product::where('key', 'pms')->firstOrFail()->update(['document_issuer' => ['name' => 'Anysio Technologies', 'registration_no' => '202301012345']]);
+        $user = $this->account('ID');
+        $user->update(['name' => 'Toko <b>B</b>']);
+        $subscription = app(PlanCodeService::class)->redeem($user, 'WEB-MONTHLY', $this->web, ['reference' => 'site_1']);
+        $this->travelTo($subscription->trial_ends_at->copy()->subDays(config('hub.renewal_notice_days')));
+        $this->artisan('subscriptions:renew')->assertSuccessful();
+        $invoice = $subscription->invoices()->sole();
+        $this->assertNull($invoice->document_template_id);
+
+        Passport::actingAsClient($this->client, ['accounts']);
+        $html = $this->getJson("/api/v1/accounts/{$user->id}/invoices/{$invoice->id}/document")->assertOk()
+            ->assertJsonPath('title', 'Invoice '.$invoice->invoice_no)->json('html');
+        foreach (['Anysio Technologies', '202301012345', 'Rp 750,000', '5140 1234', 'Toko &lt;b&gt;'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+
+        // A ringgit invoice looks like the invoices of the product that did send a layout.
+        DocumentTemplate::create(['product_id' => Product::where('key', 'pms')->value('id'), 'category' => 'invoice', 'title' => 'PMS', 'version' => '1', 'is_active' => true, 'html' => '<h1>PMS layout {{ company_name }} RM {{ total_amount }}</h1>']);
+        $url = "/api/v1/accounts/{$user->id}/invoices/{$invoice->id}/document";
+        $this->assertStringNotContainsString('PMS layout', $this->getJson($url)->json('html'));
+        $invoice->update(['currency' => 'MYR', 'total_amount' => 25000]);
+        $this->assertStringContainsString('PMS layout Anysio Technologies RM 250.00', $this->getJson($url)->json('html'));
+
+        // Another account, or another product's invoice, is not given out.
+        $other = $this->account('MY', 'other@example.com');
+        $this->getJson("/api/v1/accounts/{$other->id}/invoices/{$invoice->id}/document")->assertNotFound();
+        $pmsPlan = Plan::create(['product_id' => Product::where('key', 'pms')->value('id'), 'ref_code' => 'PMS-M', 'name' => 'Monthly', 'price' => 9900, 'price_mode' => 'monthly', 'status' => 'active']);
+        $pmsInvoice = app(SubscriptionService::class)->subscribe($user, $pmsPlan)->invoices()->sole();
+        $this->getJson("/api/v1/accounts/{$user->id}/invoices/{$pmsInvoice->id}/document")->assertNotFound();
+
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.invoices.document', $invoice))->assertOk()->assertSee('PMS layout');
     }
 
     public function test_product_client_can_send_webhooks_to_another_address(): void

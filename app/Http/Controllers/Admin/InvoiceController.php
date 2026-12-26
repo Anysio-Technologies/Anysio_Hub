@@ -9,7 +9,6 @@ use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Services\DocumentRenderer;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -74,22 +73,15 @@ class InvoiceController extends Controller
     }
 
     /** The invoice in the product's invoice layout: JSON for the preview window, or a full page. */
-    public function document(Request $request, SubscriptionInvoice $invoice, DocumentRenderer $renderer): View|RedirectResponse|JsonResponse
+    public function document(Request $request, SubscriptionInvoice $invoice, DocumentRenderer $renderer): View|JsonResponse
     {
         $invoice->load(['user', 'subscription.plan', 'subscription.product', 'documentTemplate']);
-        $template = $renderer->invoiceTemplate($invoice);
         $title = 'Invoice: '.$invoice->invoice_no;
-        if ($request->wantsJson()) {
-            return $template
-                ? response()->json(['title' => $title, 'content' => $renderer->invoice($invoice, $template)])
-                : response()->json(['message' => 'Anysio PMS has not sent its invoice template yet. In PMS, run php artisan hub:push-templates, then try again.'], 404);
-        }
-        if (! $template) {
-            return redirect()->route('admin.invoices.index', ['search' => $invoice->invoice_no])
-                ->with('error', 'Anysio PMS has not sent its invoice template yet. In PMS, run php artisan hub:push-templates, then try again.');
-        }
+        $html = $renderer->invoice($invoice);
 
-        return view('admin.documents.show', ['title' => $title, 'html' => $renderer->invoice($invoice, $template)]);
+        return $request->wantsJson()
+            ? response()->json(['title' => $title, 'content' => $html])
+            : view('admin.documents.show', ['title' => $title, 'html' => $html]);
     }
 
     /** Everything one table row and its windows need. */

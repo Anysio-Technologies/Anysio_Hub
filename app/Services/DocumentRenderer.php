@@ -6,6 +6,8 @@ use App\Support\Money;
 
 use App\Enums\PaymentMethod;
 use App\Models\DocumentTemplate;
+use App\Models\PaymentDetail;
+use App\Models\Product;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
 use DOMDocument;
@@ -29,8 +31,19 @@ class DocumentRenderer
         return $payment->documentTemplate ?? DocumentTemplate::activeFor($payment->invoice->subscription?->product_id, 'receipt');
     }
 
-    public function invoice(SubscriptionInvoice $invoice, DocumentTemplate $template): string
+    /** The invoice in its product's own layout, or in the Hub's when the product has not sent one. */
+    public function invoice(SubscriptionInvoice $invoice): string
     {
+        $template = $this->invoiceTemplate($invoice);
+        if (! $template) {
+            return view('documents.invoice', [
+                'invoice' => $invoice,
+                'issuer' => $this->issuer($invoice),
+                'organisation' => $invoice->user->ownedOrganisation(),
+                'payTo' => PaymentDetail::current(),
+            ])->render();
+        }
+
         return $this->fill($template->html, $this->invoiceVariables($invoice), $this->rows($invoice), 'invoice');
     }
 
@@ -89,6 +102,16 @@ class DocumentRenderer
             'company_address' => $issuer['address'] ?? null,
             'company_registration_no' => $issuer['registration_no'] ?? null,
         ];
+    }
+
+    /** Who issues the invoice. Anysio bills for every product, so the details one product sent serve the others too. */
+    private function issuer(SubscriptionInvoice $invoice): array
+    {
+        $issuer = $invoice->subscription?->product?->document_issuer
+            ?: Product::whereNotNull('document_issuer')->orderBy('sort_order')->first()?->document_issuer
+            ?: [];
+
+        return $issuer + ['name' => PaymentDetail::current()->company];
     }
 
     private function rows(SubscriptionInvoice $invoice): string
